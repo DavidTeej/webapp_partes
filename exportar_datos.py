@@ -15,7 +15,7 @@ def save(name,data):
 dbfile=sorted(SOURCE.glob('unificado/*/partes.sqlite'))[-1]
 db=sqlite3.connect(dbfile);db.row_factory=sqlite3.Row
 OUT.mkdir(parents=True,exist_ok=True)
-files={};summaries=[];index_files=[];models=defaultdict(list);total=0
+files={};summaries=[];index_files=[];models=defaultdict(list);total=0;field_ids={}
 try:
     for p in db.execute('SELECT p.*,a.datos_json FROM partes p LEFT JOIN atributos_catalogo a ON a.codigo=p.codigo ORDER BY p.codigo'):
         code=p['codigo'];attrs=json.loads(p['datos_json']) if p['datos_json'] else {}
@@ -26,7 +26,14 @@ try:
             files[key]=path.open('w',encoding='utf-8');files[key].write('{')
         f=files[key]
         if f.tell()>1:f.write(',')
-        f.write(json.dumps(code,ensure_ascii=False)+':'+json.dumps({'codigo':code,'descripcion':p['descripcion'],'datos':attrs},ensure_ascii=False,separators=(',',':')))
+        # Un diccionario compartido evita repetir los títulos de las columnas
+        # en cientos de miles de fichas. Se conservan íntegros sus valores.
+        packed=[]
+        for field,value in attrs.items():
+            if field in {'Código','Descripción'} or value is None or value=='':continue
+            if field not in field_ids:field_ids[field]=len(field_ids)
+            packed.extend([field_ids[field],value])
+        f.write(json.dumps(code,ensure_ascii=False)+':'+json.dumps([p['descripcion'],packed],ensure_ascii=False,separators=(',',':')))
         summaries.append([code,p['descripcion'],attrs.get('Marca'),attrs.get('Modelo'),attrs.get('Familia'),attrs.get('SBU'),p['peso_kg']])
         labels=set(p['modelos'].split(' | '))|{attrs.get('Modelo','')}
         for model in labels:
@@ -46,7 +53,7 @@ for r in db.execute('SELECT antigua,nueva,modelo,codigo_modelo,tipo,cantidad_ant
     unique.add(values)
     for code in set(values[:2]):edges[bucket(code)][code].append(values)
 for key in [f'{i:02x}' for i in range(256)]:save(f'cadenas/{key}.json',edges.get(key,{}))
-save('manifest.json',{'total':total,'version':dbfile.parent.name,'build':datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S'),'indices':index_files,'modelos':'modelos.json'})
+save('manifest.json',{'total':total,'version':dbfile.parent.name,'build':datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S'),'indices':index_files,'modelos':'modelos.json','campos':list(field_ids)})
 assert total==db.execute('SELECT COUNT(*) FROM partes').fetchone()[0]
 for path in (OUT/'fichas').glob('*.json'):assert path.stat().st_size<24_000_000
 print(f'Exportados {total} códigos completos y {len(unique)} relaciones; {len(index_files)} bloques de búsqueda.',flush=True)
