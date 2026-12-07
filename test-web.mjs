@@ -1,0 +1,17 @@
+import fs from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+globalThis.fetch=async url=>{try{return new Response(await fs.readFile(fileURLToPath(url)),{status:200})}catch{return new Response('',{status:404})}};
+const {handle}=await import('./dist/catalog-worker.js');
+assert.equal((await handle('/api/meta')).total,482240);
+const found=await handle('/api/parte?codigo=A2486636');assert.equal(found.datos.Marca,'RICOH');assert.equal(found.datos.SBU,'213');
+const chain=await handle('/api/cadena?codigo=D2055611');assert.deepEqual(chain.destinos,['D2595639']);assert.deepEqual(chain.caminos[0].codigos,['D2055611','D2595619','HD2595639','D2595639']);assert.equal(chain.ciclo,false);
+assert.equal((await handle('/api/cadena?codigo=07433808')).ciclo,true);
+assert.equal((await handle('/api/cadena?codigo=03530060N')).estado,'revisar');
+assert.equal((await handle('/api/cadena?codigo=NOT_REAL_555')).encontrado,false);
+const a=await handle('/api/catalogo'),b=await handle('/api/catalogo?pagina=2');assert.equal(a.filas.length,40);assert.equal(a.filas.some(x=>b.filas.some(y=>x.codigo===y.codigo)),false);
+assert.equal((await handle('/api/catalogo?q=D2055611')).filas[0].codigo,'D2055611');
+assert.ok((await handle('/api/catalogo?q=MP%20C6000')).filas.length);
+assert.ok((await handle('/api/catalogo?q=VENUS')).filas.length);
+const compound='D0BL5453\nD0BL5466';assert.equal((await handle('/api/parte?codigo='+encodeURIComponent(compound))).codigo,compound);
+console.log('Catálogo completo, ficha oficial, búsquedas, paginación, cadena del ejemplo, ciclos, variantes y códigos con saltos de línea: OK');

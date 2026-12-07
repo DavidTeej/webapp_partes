@@ -1,0 +1,29 @@
+const dataURL=new URL('./datos/',import.meta.url);let manifestPromise,indexPromise;
+const chunks=new Map();
+async function raw(name){const r=await fetch(new URL(name,dataURL),{cache:name==='manifest.json'?'no-store':'default'});if(!r.ok)throw Error('No se pudo cargar una parte del catálogo. Intentá de nuevo.');return r.json()}
+function manifest(){return manifestPromise??=raw('manifest.json')}
+async function asset(name){const m=await manifest();return raw(name+'?v='+m.build)}
+function bucket(code){let h=2166136261;for(const b of new TextEncoder().encode(code)){h=Math.imul(h^b,16777619)>>>0}return(h%256).toString(16).padStart(2,'0')}
+async function chunk(kind,code){const path=kind+'/'+bucket(code)+'.json';if(!chunks.has(path))chunks.set(path,asset(path).catch(e=>{chunks.delete(path);throw e}));return chunks.get(path)}
+function progress(s){if(typeof self!=='undefined')self.postMessage({progress:s})}
+async function index(){return indexPromise??=(async()=>{const m=await manifest(),parts=new Array(m.indices.length);let next=0,done=0;await Promise.all(Array.from({length:4},async()=>{while(next<m.indices.length){const i=next++;parts[i]=await asset(m.indices[i]);done++;progress('Preparando búsqueda: '+Math.round(done/m.indices.length*100)+'%')}}));const rows=parts.flat(),byCode=new Map(rows.map((r,i)=>[r[0],i])),models=await asset(m.modelos);if(rows.length!==m.total)throw Error('El catálogo no se cargó completo. Volvé a abrir la página.');progress('Catálogo listo.');return {rows,byCode,models}})().catch(e=>{indexPromise=null;throw e})}
+async function getPart(code){const c=await chunk('fichas',code);return c[code]??{encontrado:false,codigo:code}}
+async function getChain(code){const idx=await index();if(!idx.byCode.has(code))return{encontrado:false,codigo:code};
+const pending=[code],seen=new Set(),edges=new Map();let partial=false;
+while(pending.length){if(seen.size>=150||edges.size>=500){partial=true;break}const node=pending.shift();if(seen.has(node))continue;seen.add(node);const c=await chunk('cadenas',node);for(const e of c[node]??[]){const key=JSON.stringify(e);if(!edges.has(key)&&edges.size>=500){partial=true;continue}edges.set(key,e);for(const n of e.slice(0,2))if(!seen.has(n))pending.push(n)}}
+const forward=new Map();for(const e of edges.values())if(e[0]!==e[1]){if(!forward.has(e[0]))forward.set(e[0],new Set());forward.get(e[0]).add(e[1])}
+const paths=[],destinations=new Set();let cycle=false;
+function walk(n,path){if(paths.length>=30||path.length>80){partial=true;return}if(path.includes(n)){cycle=true;paths.push({codigos:[...path,n],ciclo:true});return}const next=forward.get(n);if(!next?.size){destinations.add(n);paths.push({codigos:[...path,n],ciclo:false});return}for(const t of [...next].sort())walk(t,[...path,n])}walk(code,[]);
+const desc=n=>idx.rows[idx.byCode.get(n)]?.[1]??'';
+const relations=[...edges.values()].map(e=>({antigua:e[0],nueva:e[1],modelo:e[2],codigo_modelo:e[3],tipo:e[4],cantidad_antigua:e[5],cantidad_nueva:e[6],pcil:e[7],cadena_top:e[8],descripcion_antigua:desc(e[0]),descripcion_nueva:desc(e[1])}));relations.sort((a,b)=>Number(!destinations.has(a.nueva))-Number(!destinations.has(b.nueva))||a.antigua.localeCompare(b.antigua));
+return{encontrado:true,codigo:code,descripcion:desc(code),destinos:[...destinations].sort(),estado:cycle||partial||destinations.size>1?'revisar':forward.has(code)?'destino_documentado':'sin_cambio_posterior',ciclo:cycle,parcial:partial,hay_cambios:relations.some(e=>e.antigua!==e.nueva),caminos:paths,top_declarados:[...new Set(relations.map(e=>e.cadena_top).filter(Boolean))].sort(),relaciones:relations}}
+export async function handle(path){const url=new URL(path,'https://catalog.invalid'),args=url.searchParams;
+if(url.pathname==='/api/meta'){const m=await manifest();return{total:m.total,version:m.version}}
+if(url.pathname==='/api/parte')return getPart((args.get('codigo')??'').trim().toUpperCase());
+if(url.pathname==='/api/cadena')return getChain((args.get('codigo')??'').trim().toUpperCase());
+if(url.pathname==='/api/catalogo'){const idx=await index(),q=(args.get('q')??'').trim(),lower=q.toLowerCase(),upper=q.toUpperCase(),page=Math.max(1,Math.min(20000,Number(args.get('pagina'))||1));let hits;
+if(!q)hits=idx.rows.map((_,i)=>i);else{hits=[];for(let i=0;i<idx.rows.length;i++)if(idx.rows[i][0].startsWith(upper))hits.push(i);
+if(!hits.length){const modelHits=new Set();for(const [label,ids] of idx.models)if(label.toLowerCase().includes(lower))for(const id of ids)modelHits.add(id);for(let i=0;i<idx.rows.length;i++){const r=idx.rows[i];if(modelHits.has(i)||(r[1]??'').toLowerCase().includes(lower)||(r[3]??'').toLowerCase().includes(lower)||(r[4]??'').toLowerCase().includes(lower))hits.push(i)}}}
+return{pagina:page,mas:hits.length>page*40,filas:hits.slice((page-1)*40,page*40).map(i=>{const r=idx.rows[i];return{codigo:r[0],descripcion:r[1],marca:r[2],modelo:r[3],familia:r[4],sbu:r[5],peso_kg:r[6]}})}}
+throw Error('No se encontró esa consulta.')}
+if(typeof self!=='undefined')self.onmessage=async({data})=>{try{self.postMessage({id:data.id,result:await handle(data.path)})}catch(e){self.postMessage({id:data.id,error:e.message})}};

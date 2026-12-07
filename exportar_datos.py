@@ -1,0 +1,54 @@
+"""Prepara el catálogo completo para la web compartida, sin publicar originales ni auditoría."""
+import json,sqlite3,pathlib,hashlib,datetime
+from collections import defaultdict
+ROOT=pathlib.Path(__file__).resolve().parent
+SOURCE=ROOT.parent
+OUT=ROOT/'dist'/'datos'
+def bucket(code):
+    h=2166136261
+    for b in code.encode('utf-8'):h=((h^b)*16777619)&0xffffffff
+    return f'{h%256:02x}'
+def save(name,data):
+    path=OUT/name;path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+    assert path.stat().st_size<24_000_000,(name,path.stat().st_size)
+dbfile=sorted(SOURCE.glob('unificado/*/partes.sqlite'))[-1]
+db=sqlite3.connect(dbfile);db.row_factory=sqlite3.Row
+OUT.mkdir(parents=True,exist_ok=True)
+files={};summaries=[];index_files=[];models=defaultdict(list);total=0
+try:
+    for p in db.execute('SELECT p.*,a.datos_json FROM partes p LEFT JOIN atributos_catalogo a ON a.codigo=p.codigo ORDER BY p.codigo'):
+        code=p['codigo'];attrs=json.loads(p['datos_json']) if p['datos_json'] else {}
+        attrs.update({'Código':code,'Descripción':p['descripcion'],'Ancho (m)':p['ancho_m'],'Largo (m)':p['largo_m'],'Alto (m)':p['alto_m'],'Peso (kg)':p['peso_kg'],'Modelos asociados':p['modelos'],'Reemplazado por':p['reemplazado_por'],'Reemplaza a':p['reemplaza_a']})
+        key=bucket(code)
+        if key not in files:
+            path=OUT/'fichas'/f'{key}.json';path.parent.mkdir(exist_ok=True)
+            files[key]=path.open('w',encoding='utf-8');files[key].write('{')
+        f=files[key]
+        if f.tell()>1:f.write(',')
+        f.write(json.dumps(code,ensure_ascii=False)+':'+json.dumps({'codigo':code,'descripcion':p['descripcion'],'datos':attrs},ensure_ascii=False,separators=(',',':')))
+        summaries.append([code,p['descripcion'],attrs.get('Marca'),attrs.get('Modelo'),attrs.get('Familia'),attrs.get('SBU'),p['peso_kg']])
+        labels=set(p['modelos'].split(' | '))|{attrs.get('Modelo','')}
+        for model in labels:
+            if model:models[model].append(total)
+        total+=1
+        if len(summaries)>=12000:
+            name=f'indice/{len(index_files):03}.json';save(name,summaries);index_files.append(name);summaries=[]
+    if summaries:
+        name=f'indice/{len(index_files):03}.json';save(name,summaries);index_files.append(name)
+finally:
+    for f in files.values():f.write('}');f.close()
+save('modelos.json',list(models.items()))
+edges=defaultdict(lambda:defaultdict(list));unique=set()
+for r in db.execute('SELECT antigua,nueva,modelo,codigo_modelo,tipo,cantidad_antigua,cantidad_nueva,pcil,cadena_top FROM reemplazos'):
+    values=tuple(r)
+    if values in unique:continue
+    unique.add(values)
+    for code in set(values[:2]):edges[bucket(code)][code].append(values)
+for key in [f'{i:02x}' for i in range(256)]:save(f'cadenas/{key}.json',edges.get(key,{}))
+save('manifest.json',{'total':total,'version':dbfile.parent.name,'build':datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S'),'indices':index_files,'modelos':'modelos.json'})
+assert total==db.execute('SELECT COUNT(*) FROM partes').fetchone()[0]
+for path in (OUT/'fichas').glob('*.json'):assert path.stat().st_size<24_000_000
+print(f'Exportados {total} códigos completos y {len(unique)} relaciones; {len(index_files)} bloques de búsqueda.',flush=True)
+print('Tamaño total MB:',round(sum(p.stat().st_size for p in OUT.rglob('*.json'))/1e6,1))
+db.close()
