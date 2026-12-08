@@ -1,9 +1,17 @@
 """Prepara el catálogo completo para la web compartida, sin publicar originales ni auditoría."""
-import json,sqlite3,pathlib,hashlib,datetime
+import json,sqlite3,pathlib,hashlib,datetime,argparse,shutil
 from collections import defaultdict
 ROOT=pathlib.Path(__file__).resolve().parent
 SOURCE=ROOT.parent
-OUT=ROOT/'dist'/'datos'
+parser=argparse.ArgumentParser(description='Exporta el sitio estático sin publicar nada.')
+parser.add_argument('--base',type=pathlib.Path);parser.add_argument('--salida',type=pathlib.Path)
+args=parser.parse_args()
+DESTINO=args.salida.resolve() if args.salida else ROOT/'dist'
+OUT=DESTINO/'datos'
+DESTINO.mkdir(parents=True,exist_ok=True)
+if DESTINO.resolve()!=(ROOT/'dist').resolve():
+    for name in ['index.html','catalog-worker.js','data-client.js']:shutil.copyfile(ROOT/'dist'/name,DESTINO/name)
+(DESTINO/'.nojekyll').touch()
 def bucket(code):
     h=2166136261
     for b in code.encode('utf-8'):h=((h^b)*16777619)&0xffffffff
@@ -12,14 +20,19 @@ def save(name,data):
     path=OUT/name;path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     assert path.stat().st_size<24_000_000,(name,path.stat().st_size)
-dbfile=sorted(SOURCE.glob('unificado/*/partes.sqlite'))[-1]
+bases=list(SOURCE.glob('unificado/*/partes.sqlite'))+list(SOURCE.glob('actualizaciones/preparadas/*/catalogo.sqlite'))
+if (SOURCE/'base/catalogo.sqlite').exists():bases.append(SOURCE/'base/catalogo.sqlite')
+dbfile=args.base or max(bases,key=lambda p:p.stat().st_mtime)
 db=sqlite3.connect(dbfile);db.row_factory=sqlite3.Row
 OUT.mkdir(parents=True,exist_ok=True)
 files={};summaries=[];index_files=[];models=defaultdict(list);total=0;field_ids={}
 try:
-    for p in db.execute('SELECT p.*,a.datos_json FROM partes p LEFT JOIN atributos_catalogo a ON a.codigo=p.codigo ORDER BY p.codigo'):
+    compact=any(r[1]=='datos_json' for r in db.execute('PRAGMA table_info(partes)'))
+    query='SELECT p.* FROM partes p ORDER BY p.codigo' if compact else 'SELECT p.*,a.datos_json FROM partes p LEFT JOIN atributos_catalogo a ON a.codigo=p.codigo ORDER BY p.codigo'
+    for p in db.execute(query):
         code=p['codigo'];attrs=json.loads(p['datos_json']) if p['datos_json'] else {}
-        attrs.update({'Código':code,'Descripción':p['descripcion'],'Ancho (m)':p['ancho_m'],'Largo (m)':p['largo_m'],'Alto (m)':p['alto_m'],'Peso (kg)':p['peso_kg'],'Modelos asociados':p['modelos'],'Reemplazado por':p['reemplazado_por'],'Reemplaza a':p['reemplaza_a']})
+        associated=attrs.get('Modelos asociados','') if compact else p['modelos']
+        attrs.update({'Código':code,'Descripción':p['descripcion'],'Ancho (m)':p['ancho_m'],'Largo (m)':p['largo_m'],'Alto (m)':p['alto_m'],'Peso (kg)':p['peso_kg'],'Modelos asociados':associated,'Reemplazado por':attrs.get('Reemplazado por','') if compact else p['reemplazado_por'],'Reemplaza a':attrs.get('Reemplaza a','') if compact else p['reemplaza_a']})
         key=bucket(code)
         if key not in files:
             path=OUT/'fichas'/f'{key}.json';path.parent.mkdir(exist_ok=True)
@@ -35,7 +48,7 @@ try:
             packed.extend([field_ids[field],value])
         f.write(json.dumps(code,ensure_ascii=False)+':'+json.dumps([p['descripcion'],packed],ensure_ascii=False,separators=(',',':')))
         summaries.append([code,p['descripcion'],attrs.get('Marca'),attrs.get('Modelo'),attrs.get('Familia'),attrs.get('SBU'),p['peso_kg']])
-        labels=set(p['modelos'].split(' | '))|{attrs.get('Modelo','')}
+        labels=set(associated.split(' | '))|{attrs.get('Modelo','')}
         for model in labels:
             if model:models[model].append(total)
         total+=1
@@ -47,7 +60,8 @@ finally:
     for f in files.values():f.write('}');f.close()
 save('modelos.json',list(models.items()))
 edges=defaultdict(lambda:defaultdict(list));unique=set()
-for r in db.execute('SELECT antigua,nueva,modelo,codigo_modelo,tipo,cantidad_antigua,cantidad_nueva,pcil,cadena_top FROM reemplazos'):
+chain_table='cadenas' if compact else 'reemplazos'
+for r in db.execute(f'SELECT antigua,nueva,modelo,codigo_modelo,tipo,cantidad_antigua,cantidad_nueva,pcil,cadena_top FROM {chain_table}'):
     values=tuple(r)
     if values in unique:continue
     unique.add(values)
