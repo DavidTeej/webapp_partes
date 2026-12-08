@@ -1,0 +1,59 @@
+# Entradas originales y resultados de trabajo (no son archivos de la web)
+/*.csv
+/*.xlsx
+/*.xls
+/*.xlsm
+/unificado/
+**/actualizaciones/entrada/
+**/actualizaciones/preparadas/
+**/base/
+
+# Bases locales y archivos auxiliares de SQLite
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Entornos, dependencias y temporales
+.deps/
+.work/
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.cache/
+coverage/
+*.log
+*.tmp
+*.bak
+*.zip
+~$*
+
+# Credenciales y configuraciones privadas
+.env
+.env.*
+!.env.example
+!.env.template
+.aws/
+.secrets/
+secrets.json
+*.pem
+*.key
+
+# Archivos locales del sistema
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Se conservan: codigo, Notebooks, referencias/*.csv y workflows.
+# IMPORTANTE: dist/ y GITHUB_PAGES/ NO se ignoran.
+# Sus archivos JSON son los datos necesarios para consultar el sitio estatico.
