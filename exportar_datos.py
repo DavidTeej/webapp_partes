@@ -2,7 +2,7 @@
 import json,sqlite3,pathlib,hashlib,datetime,argparse,shutil
 from collections import defaultdict
 ROOT=pathlib.Path(__file__).resolve().parent
-SOURCE=ROOT.parent
+SOURCE=ROOT if (ROOT/'unificado').exists() or (ROOT/'actualizaciones').exists() or (ROOT/'base').exists() else ROOT.parent
 parser=argparse.ArgumentParser(description='Exporta el sitio estático sin publicar nada.')
 parser.add_argument('--base',type=pathlib.Path);parser.add_argument('--salida',type=pathlib.Path)
 args=parser.parse_args()
@@ -33,6 +33,7 @@ try:
         code=p['codigo'];attrs=json.loads(p['datos_json']) if p['datos_json'] else {}
         associated=attrs.get('Modelos asociados','') if compact else p['modelos']
         attrs.update({'Código':code,'Descripción':p['descripcion'],'Ancho (m)':p['ancho_m'],'Largo (m)':p['largo_m'],'Alto (m)':p['alto_m'],'Peso (kg)':p['peso_kg'],'Modelos asociados':associated,'Reemplazado por':attrs.get('Reemplazado por','') if compact else p['reemplazado_por'],'Reemplaza a':attrs.get('Reemplaza a','') if compact else p['reemplaza_a']})
+        attrs['Volumen calculado (m³)']=p['ancho_m']*p['largo_m']*p['alto_m'] if all(p[k] is not None and p[k]>0 for k in ['ancho_m','largo_m','alto_m']) else None
         key=bucket(code)
         if key not in files:
             path=OUT/'fichas'/f'{key}.json';path.parent.mkdir(exist_ok=True)
@@ -47,7 +48,9 @@ try:
             if field not in field_ids:field_ids[field]=len(field_ids)
             packed.extend([field_ids[field],value])
         f.write(json.dumps(code,ensure_ascii=False)+':'+json.dumps([p['descripcion'],packed],ensure_ascii=False,separators=(',',':')))
+        grid_fields = ['Subfamilia', 'Ancho (m)', 'Largo (m)', 'Alto (m)', 'Volumen declarado (m³)', 'Volumen calculado (m³)', 'Categoría', 'Kishu', 'País de origen', 'Estado', 'Nivel de embalaje']
         summaries.append([code,p['descripcion'],attrs.get('Marca'),attrs.get('Modelo'),attrs.get('Familia'),attrs.get('SBU'),p['peso_kg']])
+        summaries[-1].extend(attrs.get(k) for k in grid_fields)
         labels=set(associated.split(' | '))|{attrs.get('Modelo','')}
         for model in labels:
             if model:models[model].append(total)
@@ -67,7 +70,7 @@ for r in db.execute(f'SELECT antigua,nueva,modelo,codigo_modelo,tipo,cantidad_an
     unique.add(values)
     for code in set(values[:2]):edges[bucket(code)][code].append(values)
 for key in [f'{i:02x}' for i in range(256)]:save(f'cadenas/{key}.json',edges.get(key,{}))
-save('manifest.json',{'total':total,'version':dbfile.parent.name,'build':datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S'),'indices':index_files,'modelos':'modelos.json','campos':list(field_ids)})
+save('manifest.json',{'total':total,'version':dbfile.parent.name,'build':datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S'),'indices':index_files,'modelos':'modelos.json','campos':list(field_ids),'resumen_campos':grid_fields})
 assert total==db.execute('SELECT COUNT(*) FROM partes').fetchone()[0]
 for path in (OUT/'fichas').glob('*.json'):assert path.stat().st_size<24_000_000
 print(f'Exportados {total} códigos completos y {len(unique)} relaciones; {len(index_files)} bloques de búsqueda.',flush=True)

@@ -28,6 +28,8 @@ def part(con, code):
                  'Modelos asociados':data.get('Modelos asociados','') if compact else row['modelos'],
                  'Reemplazado por':data.get('Reemplazado por','') if compact else row['reemplazado_por'],
                  'Reemplaza a':data.get('Reemplaza a','') if compact else row['reemplaza_a']})
+    dims=[data.get(k) for k in ['Ancho (m)','Largo (m)','Alto (m)']]
+    if data.get('Volumen calculado (m³)') is None:data['Volumen calculado (m³)']=dims[0]*dims[1]*dims[2] if all(isinstance(v,(int,float)) and v>0 for v in dims) else None
     return {'codigo':row['codigo'], 'descripcion':row['descripcion'], 'datos':data}
 
 def chain(con, code):
@@ -114,7 +116,7 @@ def launch(database=None, port=8765):
                     self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(b)))
                     self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(b);return
                 with connect(database) as con:
-                    if url.path=='/api/meta':self.send_json({'total':total,'version':database.parent.name});return
+                    if url.path=='/api/meta':self.send_json({'total':total,'version':database.parent.name,'campos':list(next((part(con,r[0])['datos'].keys() for r in con.execute("SELECT codigo FROM partes ORDER BY codigo LIMIT 1")),[]))});return
                     if url.path in {'/api/parte','/api/cadena'}:
                         code=arg('codigo').strip().upper()
                         if not code or len(code)>512:self.send_json({'error':'Ingresá un código válido.'},400);return
@@ -139,7 +141,7 @@ def launch(database=None, port=8765):
                                 params=[pattern]*3
                         sql='WITH fichas AS ('+source+') SELECT p.* FROM fichas p'+where+' ORDER BY p.codigo LIMIT ? OFFSET ?'
                         rows=con.execute(sql,params+[size+1,(page-1)*size]).fetchall()
-                        self.send_json({'filas':[dict(r) for r in rows[:size]],'mas':len(rows)>size,'pagina':page});return
+                        self.send_json({'filas':[{**dict(r),'datos':part(con,r['codigo'])['datos']} for r in rows[:size]],'mas':len(rows)>size,'pagina':page});return
                 self.send_json({'error':'No se encontró esa página.'},404)
             except ValueError:self.send_json({'error':'Revisá los datos de búsqueda.'},400)
             except (sqlite3.Error,OSError):self.send_json({'error':'No se pudo leer el catálogo. Revisá que la base de esta ejecución esté disponible.'},500)
