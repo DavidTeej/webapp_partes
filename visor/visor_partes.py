@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 from collections import defaultdict, deque
 import json
+import math
 import re
 import sqlite3
 import threading
@@ -102,6 +103,67 @@ def normalized_search(value):
     return ''.join(char for char in decomposed if not unicodedata.category(char).startswith('M'))
 
 
+NUMERIC_COLUMNS = {
+    'peso': ('peso_kg', 'Peso'),
+    'profundidad': ('largo_m', 'Profundidad'),
+    'alto': ('alto_m', 'Alto'),
+    'ancho': ('ancho_m', 'Ancho'),
+    'volumen': ('volumen', 'Volumen'),
+}
+TEXT_COLUMNS = ('descripcion', 'modelo', 'familia', 'subfamilia', 'categoria', 'sbu')
+DECIMAL = r'[+-]?(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)'
+NUMBER_FILTER = re.compile(rf'(<=|>=|[=<>])?\s*({DECIMAL})')
+NUMBER_RANGE = re.compile(rf'({DECIMAL})\s*\.\.\s*({DECIMAL})')
+
+
+class NumericFilterError(ValueError):
+    pass
+
+
+def numeric_predicate(field, value):
+    column, label = NUMERIC_COLUMNS[field]
+    sql_column = f'p.{column}'
+    bounds = NUMBER_RANGE.fullmatch(value)
+    if bounds:
+        lower, upper = (float(number.replace(',', '.')) for number in bounds.groups())
+        if math.isfinite(lower) and math.isfinite(upper) and lower <= upper:
+            return f'{sql_column} BETWEEN ? AND ?', [lower, upper]
+    else:
+        comparison = NUMBER_FILTER.fullmatch(value)
+        if comparison:
+            operator, limit = comparison.groups()
+            limit = float(limit.replace(',', '.'))
+            if math.isfinite(limit):
+                if operator in (None, '='):
+                    return f'abs({sql_column} - ?) <= 5e-13', [limit]
+                return f'{sql_column} {operator} ?', [limit]
+
+    raise NumericFilterError(f'Revisá el filtro de {label}. Usá un número, una comparación como >=0,08 o un rango como 0,01..0,05.')
+
+
+def catalog_volume(explicit, declared, calculated, width, depth, height):
+    for value in (explicit, declared, calculated):
+        volume = _productos.numero_positivo(value)
+        if volume is not None:
+            return volume
+    if _productos.disponible(calculated):
+        return None
+    dimensions = [_productos.numero_positivo(value) for value in (width, depth, height)]
+    if all(value is not None for value in dimensions):
+        return _productos.numero_positivo(math.prod(dimensions))
+    return None
+
+
+def volume_expression(attributes):
+    def value(key):
+        path = f'$."{key}"'
+        # No interpretar los booleanos de JSON como números.
+        return f"CASE WHEN json_type({attributes}, '{path}') IN ('true','false') THEN NULL ELSE json_extract({attributes}, '{path}') END"
+
+    fields = ', '.join(value(key) for key in ('Volumen', 'Volumen declarado (m³)', 'Volumen calculado (m³)'))
+    return f'volumen_catalogo({fields}, p.ancho_m, p.largo_m, p.alto_m)'
+
+
 def catalog_page(con, compact, catalog_total, arg):
     def int_arg(name, default):
         raw = arg(name, str(default)).strip()
@@ -126,22 +188,37 @@ def catalog_page(con, compact, catalog_total, arg):
     size = int(requested_size) if requested_size in ('20', '40', '100') else 40
     term = search_arg('q')
     prefix_condition = 'p.codigo >= ? AND p.codigo < ?'
+    sort_key = arg('orden').strip()
+    direction = 'DESC' if arg('direccion').strip() == 'desc' else 'ASC'
+    if sort_key not in ('codigo', *TEXT_COLUMNS, *NUMERIC_COLUMNS):
+        sort_key, direction = 'codigo', 'ASC'
+
+    numeric_filters = [numeric_predicate(field, raw) for field in NUMERIC_COLUMNS
+                       if (raw := search_arg(field))]
+    volume_select = ''
+    if sort_key == 'volumen' or search_arg('volumen'):
+        con.create_function('volumen_catalogo', 6, catalog_volume, deterministic=True)
+        attributes = 'p.datos_json' if compact else 'a.datos_json'
+        volume_select = f', {volume_expression(attributes)} AS volumen'
+
     if compact:
-        source = """SELECT codigo, descripcion, ancho_m, largo_m, alto_m, peso_kg,
-                           marca, modelo, familia, subfamilia, sbu,
-                           json_extract(datos_json, '$."Modelos asociados"') AS modelos,
-                           json_extract(datos_json, '$."Categoría"') AS categoria
-                    FROM partes"""
+        source = f"""SELECT codigo, descripcion, ancho_m, largo_m, alto_m, peso_kg,
+                            marca, modelo, familia, subfamilia, sbu,
+                            json_extract(datos_json, '$."Modelos asociados"') AS modelos,
+                            json_extract(datos_json, '$."Categoría"') AS categoria
+                            {volume_select}
+                     FROM partes p"""
     else:
-        source = """SELECT p.codigo, p.descripcion, p.ancho_m, p.largo_m, p.alto_m, p.peso_kg,
-                           p.modelos,
-                           json_extract(a.datos_json, '$.Marca') AS marca,
-                           json_extract(a.datos_json, '$.Modelo') AS modelo,
-                           json_extract(a.datos_json, '$.Familia') AS familia,
-                           json_extract(a.datos_json, '$.Subfamilia') AS subfamilia,
-                           json_extract(a.datos_json, '$.SBU') AS sbu,
-                           json_extract(a.datos_json, '$."Categoría"') AS categoria
-                    FROM partes p LEFT JOIN atributos_catalogo a ON a.codigo = p.codigo"""
+        source = f"""SELECT p.codigo, p.descripcion, p.ancho_m, p.largo_m, p.alto_m, p.peso_kg,
+                            p.modelos,
+                            json_extract(a.datos_json, '$.Marca') AS marca,
+                            json_extract(a.datos_json, '$.Modelo') AS modelo,
+                            json_extract(a.datos_json, '$.Familia') AS familia,
+                            json_extract(a.datos_json, '$.Subfamilia') AS subfamilia,
+                            json_extract(a.datos_json, '$.SBU') AS sbu,
+                            json_extract(a.datos_json, '$."Categoría"') AS categoria
+                            {volume_select}
+                     FROM partes p LEFT JOIN atributos_catalogo a ON a.codigo = p.codigo"""
     cte = f'WITH fichas AS ({source}) '
     predicates, params = [], []
     code = search_arg('codigo')
@@ -158,6 +235,10 @@ def catalog_page(con, compact, catalog_total, arg):
     if sbu:
         predicates.append('normalizar(p.sbu) = ?')
         params.append(sbu)
+
+    for predicate, values in numeric_filters:
+        predicates.append(predicate)
+        params.extend(values)
 
     count_prefix = None
     if term:
@@ -186,8 +267,23 @@ def catalog_page(con, compact, catalog_total, arg):
     page = max(1, min(int_arg('pagina', 1), pages))
     rows = []
     if matched:
-        sql = cte + 'SELECT p.* FROM fichas p' + where + ' ORDER BY p.codigo LIMIT ? OFFSET ?'
-        rows = con.execute(sql, [*params, size, (page - 1) * size]).fetchall()
+        if sort_key == 'codigo':
+            order = f'p.codigo {direction}'
+        else:
+            column = (f'p.{NUMERIC_COLUMNS[sort_key][0]}' if sort_key in NUMERIC_COLUMNS
+                      else f"NULLIF(normalizar(p.{sort_key}), '')")
+            order = f'{column} {direction} NULLS LAST, p.codigo ASC'
+        pagination = where + f' ORDER BY {order} LIMIT ? OFFSET ?'
+        args = [*params, size, (page - 1) * size]
+        if sort_key == 'codigo':
+            rows = con.execute(cte + 'SELECT p.* FROM fichas p' + pagination, args).fetchall()
+        else:
+            # Ordenar los c?digos y recuperar los dem?s atributos solo para esta p?gina.
+            codes = [row[0] for row in con.execute(cte + 'SELECT p.codigo FROM fichas p' + pagination, args)]
+            placeholders = ','.join('?' for _ in codes)
+            sql = cte + f'SELECT p.* FROM fichas p WHERE p.codigo IN ({placeholders})'
+            by_code = {row['codigo']: row for row in con.execute(sql, codes)}
+            rows = [by_code[code] for code in codes]
     return {
         'total': matched,
         'paginas': pages,
@@ -237,6 +333,7 @@ def launch(database=None, port=8765):
                         self.send_json(catalog_page(con, compact, total, arg))
                         return
                 self.send_json({'error':'No se encontró esa página.'},404)
+            except NumericFilterError as error:self.send_json({'error':str(error)},400)
             except ValueError:self.send_json({'error':'Revisá los datos de búsqueda.'},400)
             except (sqlite3.Error,OSError):self.send_json({'error':'No se pudo leer el catálogo. Revisá que la base de esta ejecución esté disponible.'},500)
     try: server=ThreadingHTTPServer(('127.0.0.1',port),Handler)

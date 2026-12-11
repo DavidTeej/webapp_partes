@@ -27,11 +27,20 @@
 thead th{position:sticky;top:0;z-index:2}
 dialog h3{margin:28px 0 12px;font-size:1.08rem}
 
-.catalog-filters{margin:12px 0 16px}
-.catalog-filters summary{cursor:pointer;color:#006b83;font-weight:650;width:fit-content;padding:6px 0}
-.filter-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px;margin:10px 0}
-.filter-fields input{padding:8px 10px}
-.filter-submit{margin:2px 0 6px}
+#catalogTable thead{position:sticky;top:0;z-index:2;background:#edf3f7}
+#catalogTable thead th:not(.code){position:static}
+#catalogHeaders th{padding:0}
+.sort-column{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;height:100%;padding:10px 7px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;font-weight:650;line-height:1.2}
+.sort-column:hover,#catalogHeaders th[aria-sort] .sort-column{background:#e0eef1;color:#005e69}
+.sort-column:focus-visible{outline-offset:-3px}
+.sort-mark{font-size:.84em;line-height:1;color:#527386;flex-shrink:0}
+#catalogHeaders th[aria-sort] .sort-mark{color:inherit}
+#catalogTable #catalogFilters td{padding:5px;border-bottom:1px solid #c4d4df;background:#f5fafc}
+#catalogFilters input{font-size:.78rem;padding:6px 3px;min-width:0;border-radius:4px}
+.column-filter-bar,.column-filter-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.column-filter-bar{margin-bottom:10px}
+.column-filter-bar button{padding:7px 10px}
+.column-filter-actions small{margin-inline:4px}
 .catalog-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .catalog-toolbar #catalogStatus{margin:0}
 .catalog-toolbar .pager,.page-jump,.page-size{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0}
@@ -43,22 +52,9 @@ dialog h3{margin:28px 0 12px;font-size:1.08rem}
 </style></head><body>
 <header><div class="top"><div><h1>Catálogo de partes</h1><p>Información completa y consulta de reemplazos</p></div><span class="badge" id="count">Cargando catálogo…</span></div></header>
 <main><nav aria-label="Secciones"><button id="tabCatalog" aria-selected="true">Visor de partes</button><button id="tabChain" aria-selected="false">Consultar cadena</button></nav>
-<section id="catalog"><div class="panel"><h2>Encontrá una parte</h2><p class="muted">Buscá por código, descripción, modelo o familia. Podés combinar la búsqueda con los filtros.</p>
+<section id="catalog"><div class="panel"><h2>Encontrá una parte</h2><p class="muted">Buscá por código, descripción, modelo o familia. Usá los encabezados para ordenar y el botón Filtrar columnas para combinar campos.</p>
 <form id="catalogForm">
 <div class="search"><div class="grow"><label for="catalogInput">¿Qué parte buscás?</label><input id="catalogInput" name="q" placeholder="Ej.: D2055611, MP C6000 o VENUS" maxlength="128"></div><button class="primary">Buscar</button><button class="secondary" type="button" id="clear">Limpiar búsqueda y filtros</button></div>
-<details class="catalog-filters">
-<summary id="filterSummary">Filtros</summary>
-<div class="filter-fields">
-<div><label for="filterCode">Código</label><input id="filterCode" name="codigo" maxlength="128" placeholder="Comienza con…"></div>
-<div><label for="filterDescription">Descripción</label><input id="filterDescription" name="descripcion" maxlength="128"></div>
-<div><label for="filterModel">Modelo</label><input id="filterModel" name="modelo" maxlength="128"></div>
-<div><label for="filterFamily">Familia</label><input id="filterFamily" name="familia" maxlength="128"></div>
-<div><label for="filterSubfamily">Subfamilia</label><input id="filterSubfamily" name="subfamilia" maxlength="128"></div>
-<div><label for="filterSBU">SBU</label><input id="filterSBU" name="sbu" maxlength="128" placeholder="Ej.: 213"></div>
-<div><label for="filterCategory">Categoría</label><input id="filterCategory" name="categoria" maxlength="128"></div>
-</div>
-<button class="secondary filter-submit">Aplicar filtros</button>
-</details>
 </form>
 <small class="muted">Los campos sin información quedan en blanco. Los códigos incompletos de datos también se conservan.</small></div>
 <div class="panel catalog-panel"><div class="catalog-toolbar">
@@ -70,7 +66,15 @@ dialog h3{margin:28px 0 12px;font-size:1.08rem}
 <button class="secondary" id="next" type="button" disabled>Siguiente</button>
 </div>
 </div>
-<div class="scroll" id="catalogScroll"><table id="catalogTable"><thead><tr id="catalogHeaders"></tr></thead><tbody id="catalogRows"></tbody></table></div>
+<div class="column-filter-bar">
+<button class="secondary" id="toggleFilters" type="button" aria-controls="catalogFilters" aria-expanded="false">Filtrar columnas</button>
+<div class="column-filter-actions" id="filterActions" hidden>
+<button class="primary" form="catalogForm">Aplicar filtros</button>
+<button class="secondary" id="clearColumns" type="button">Limpiar filtros</button>
+<small class="muted" id="numericFilterHint">Para medidas, probá con 0,01, &gt;=0,01 o 0,01..0,05.</small>
+</div>
+</div>
+<div class="scroll" id="catalogScroll"><table id="catalogTable"><thead><tr id="catalogHeaders"></tr><tr id="catalogFilters" hidden></tr></thead><tbody id="catalogRows"></tbody></table></div>
 </div></section>
 <section id="chain" hidden><div class="panel"><h2>Consultá la cadena de una parte</h2><p class="muted">Ingresá un código antiguo o nuevo. Verás cómo se relaciona con sus antecedentes y los reemplazos documentados.</p>
 <form id="chainForm" class="search"><div class="grow"><label for="chainInput">Número de parte</label><input id="chainInput" value="D2055611" placeholder="Ingresá el código completo" maxlength="512" required></div><button class="primary">Consultar cadena</button></form>
@@ -78,9 +82,24 @@ dialog h3{margin:28px 0 12px;font-size:1.08rem}
 <footer class="muted"><small id="version"></small><small>Consulta web compartida · Solo lectura</small></footer></main>
 <dialog id="detail"><div class="top"><h2 id="detailTitle">Ficha de parte</h2><button class="close" id="closeDetail">Cerrar</button></div><div id="detailBody"></div></dialog>
 <script type="module">
-import "./data-client.js?v=2";
+import "./data-client.js?v=3";
 const $=id=>document.getElementById(id);let page=1,pageCount=0,catalogQuery=new URLSearchParams(),latestSearch=0,latestChain=0,latestDetail=0;
-const mainFields=["Código", "Descripción", "Modelo", "Familia", "Subfamilia", "SBU", "Peso (kg)", "Largo (m)", "Alto (m)", "Ancho (m)", "Volumen", "Categoría"];
+const catalogColumns=[
+    {key:'codigo',field:'Código'},
+    {key:'descripcion',field:'Descripción'},
+    {key:'modelo',field:'Modelo'},
+    {key:'familia',field:'Familia'},
+    {key:'subfamilia',field:'Subfamilia'},
+    {key:'sbu',field:'SBU'},
+    {key:'peso',field:'Peso (kg)',numeric:true},
+    {key:'profundidad',field:'Largo (m)',numeric:true},
+    {key:'alto',field:'Alto (m)',numeric:true},
+    {key:'ancho',field:'Ancho (m)',numeric:true},
+    {key:'volumen',field:'Volumen',numeric:true},
+    {key:'categoria',field:'Categoría'}
+];
+const sortHeaders=new Map();
+let sortColumn='codigo',sortDirection='asc';
 function label(field,productFields=[]){
     const config=productFields.find(entry=>entry.nombre===field);
     if(config?.unidad)return field+' ('+config.unidad+')';
@@ -99,36 +118,95 @@ function tab(name){$('catalog').hidden=name!=='catalog';$('chain').hidden=name!=
 function openChain(code){tab('chain');$('chainInput').value=code;loadChain(code)}
 const localeInteger=new Intl.NumberFormat('es-UY');
 
+function prepareColumns(){
+    for(const {key,field,numeric} of catalogColumns){
+        const heading=label(field);
+        const sticky=key==='codigo'?'code':undefined;
+        const th=el('th',undefined,sticky);
+        th.scope='col';
+        const action=button(heading,()=>sortBy(key),'sort-column');
+        const marker=el('span',undefined,'sort-mark');
+        marker.setAttribute('aria-hidden','true');
+        action.append(marker);
+        th.append(action);
+        $('catalogHeaders').append(th);
+        sortHeaders.set(key,{th,action,marker,heading});
+
+        const cell=el('td',undefined,sticky);
+        const input=el('input');
+        input.name=key;
+        input.maxLength=128;
+        input.placeholder=key==='codigo'?'Prefijo':numeric?'Valor':'Filtrar';
+        input.setAttribute('form','catalogForm');
+        input.setAttribute('aria-label','Filtrar '+heading);
+        if(numeric)input.setAttribute('aria-describedby','numericFilterHint');
+        cell.append(input);
+        $('catalogFilters').append(cell);
+    }
+
+    const actions=el('th','Acciones');
+    actions.scope='col';
+    $('catalogHeaders').append(actions);
+    $('catalogFilters').append(el('td'));
+    showSort();
+}
+
+function showSort(){
+    for(const [key,{th,action,marker,heading}] of sortHeaders){
+        const selected=key===sortColumn;
+        const nextDirection=selected&&sortDirection==='asc'?'descendente':'ascendente';
+        action.setAttribute('aria-label','Ordenar por '+heading+' en orden '+nextDirection);
+        action.title=action.getAttribute('aria-label');
+        marker.textContent=selected?(sortDirection==='asc'?'↑':'↓'):'↕';
+        if(selected)th.setAttribute('aria-sort',sortDirection==='asc'?'ascending':'descending');
+        else th.removeAttribute('aria-sort');
+    }
+}
+
+function sortBy(key){
+    const direction=key===sortColumn&&sortDirection==='asc'?'desc':'asc';
+    loadCatalog({requestedPage:1,orderBy:key,direction});
+}
+
+function toggleColumnFilters(){
+    const show=$('catalogFilters').hidden;
+    $('catalogFilters').hidden=!show;
+    $('filterActions').hidden=!show;
+    $('toggleFilters').setAttribute('aria-expanded',String(show));
+    if(show)$('catalogFilters').querySelector('input').focus({preventScroll:true});
+}
+
 function applySearch(){
-    catalogQuery=new URLSearchParams();
+    const query=new URLSearchParams();
     for(const [field,value] of new FormData($('catalogForm'))){
         const text=value.trim();
-        if(text)catalogQuery.set(field,text);
+        if(text)query.set(field,text);
     }
-    const activeFilters=[...catalogQuery.keys()].filter(field=>field!=='q').length;
-    $('filterSummary').textContent=activeFilters?'Filtros ('+activeFilters+')':'Filtros';
-    page=1;
-    loadCatalog();
+    loadCatalog({query,requestedPage:1});
+}
+
+function clearColumnFilters(){
+    for(const input of $('catalogFilters').querySelectorAll('input'))input.value='';
+    applySearch();
+}
+
+function updateFilterCount(){
+    const active=[...catalogQuery.keys()].filter(field=>field!=='q').length;
+    $('toggleFilters').textContent=active?'Filtrar columnas ('+active+')':'Filtrar columnas';
 }
 
 function jumpToPage(requested){
-    if(!pageCount)return;
+    if(!pageCount||!Number.isFinite(requested))return;
     const nextPage=Math.min(pageCount,Math.max(1,requested));
     $('pageInput').value=nextPage;
     if(nextPage===page)return;
-    page=nextPage;
-    loadCatalog();
+    loadCatalog({requestedPage:nextPage});
 }
 
 function renderPagination(result){
     page=result.pagina;
     pageCount=result.paginas;
-    $('prev').disabled=page<=1;
-    $('next').disabled=page>=pageCount;
-    $('pageInput').disabled=pageCount<=1;
-    $('pageGo').disabled=pageCount<=1;
-    $('pageInput').value=pageCount?page:'';
-    $('pageLabel').textContent='de '+localeInteger.format(pageCount);
+    renderPageControls();
 
     if(!result.total){
         $('catalogStatus').textContent='No se encontraron partes con esta búsqueda y filtros.';
@@ -143,7 +221,16 @@ function renderPagination(result){
     $('catalogStatus').textContent='Mostrando '+localeInteger.format(first)+'–'+localeInteger.format(last)+' de '+localeInteger.format(result.total)+' partes.';
 }
 
-async function loadCatalog(){
+function renderPageControls(){
+    $('prev').disabled=page<=1;
+    $('next').disabled=page>=pageCount;
+    $('pageInput').disabled=pageCount<=1;
+    $('pageGo').disabled=pageCount<=1;
+    $('pageInput').value=pageCount?page:'';
+    $('pageLabel').textContent='de '+localeInteger.format(pageCount);
+}
+
+async function loadCatalog({query=catalogQuery,requestedPage=page,orderBy=sortColumn,direction=sortDirection}={}){
     const req=++latestSearch;
     $('catalogStatus').textContent='Buscando partes…';
     $('prev').disabled=true;
@@ -152,17 +239,22 @@ async function loadCatalog(){
     $('pageGo').disabled=true;
     $('catalogScroll').setAttribute('aria-busy','true');
     try{
-        const params=new URLSearchParams(catalogQuery);
-        params.set('pagina',page);
+        const params=new URLSearchParams(query);
+        params.set('pagina',requestedPage);
+        params.set('orden',orderBy);
+        params.set('direccion',direction);
         params.set('por_pagina',$('pageSize').value);
         const result=await api('/api/catalogo?'+params);
         if(req!==latestSearch)return;
-        const headers=mainFields.map(field=>el('th',label(field),field==='Código'?'code':undefined));
-        $('catalogHeaders').replaceChildren(...headers,el('th','Acciones'));
+        catalogQuery=query;
+        sortColumn=orderBy;
+        sortDirection=direction;
+        showSort();
+        updateFilterCount();
 
         const rows=result.filas.map(row=>{
             const tr=el('tr');
-            for(const field of mainFields){
+            for(const {field} of catalogColumns){
                 const td=el('td');
                 if(field==='Código'){
                     td.className='code';
@@ -191,7 +283,10 @@ async function loadCatalog(){
         $('catalogScroll').scrollTop=0;
         renderPagination(result);
     }catch(error){
-        if(req===latestSearch)showError($('catalogStatus'),error);
+        if(req===latestSearch){
+            renderPageControls();
+            showError($('catalogStatus'),error);
+        }
     }finally{
         if(req===latestSearch)$('catalogScroll').removeAttribute('aria-busy');
     }
@@ -219,11 +314,15 @@ for(const r of d.relaciones){const tr=el('tr');for(const k of ['cadena_top','nue
 }catch(e){if(req===latestChain)showError(host,e)}}
 $('catalogForm').onsubmit=event=>{event.preventDefault();applySearch()};
 $('clear').onclick=()=>{$('catalogForm').reset();applySearch()};
-$('pageSize').onchange=()=>{page=1;loadCatalog()};
+$('toggleFilters').onclick=toggleColumnFilters;
+$('clearColumns').onclick=clearColumnFilters;
+$('pageSize').onchange=()=>loadCatalog({requestedPage:1});
 $('prev').onclick=()=>jumpToPage(page-1);
 $('next').onclick=()=>jumpToPage(page+1);
 $('pageForm').onsubmit=event=>{event.preventDefault();jumpToPage($('pageInput').valueAsNumber)};
 $('chainForm').onsubmit=e=>{e.preventDefault();loadChain()};$('tabCatalog').onclick=()=>tab('catalog');$('tabChain').onclick=()=>{tab('chain');if(!$('chainResult').children.length)loadChain()};$('closeDetail').onclick=()=>$('detail').close();
-metaPromise.then(d=>{$('count').textContent=d.total.toLocaleString('es-UY')+' códigos';$('version').textContent='Versión de datos: '+d.version}).catch(e=>{$('count').textContent='Catálogo no disponible';showError($('catalogStatus'),e)});loadCatalog();
+metaPromise.then(d=>{$('count').textContent=d.total.toLocaleString('es-UY')+' códigos';$('version').textContent='Versión de datos: '+d.version}).catch(e=>{$('count').textContent='Catálogo no disponible';showError($('catalogStatus'),e)});
+prepareColumns();
+loadCatalog();
 const initialCode=new URLSearchParams(location.search).get('cadena');if(initialCode)openChain(initialCode);
 </script></body></html>
