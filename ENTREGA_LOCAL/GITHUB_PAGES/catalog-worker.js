@@ -28,7 +28,17 @@ if(url.pathname==='/api/cadena')return getChain((args.get('codigo')??'').trim().
 if(url.pathname==='/api/catalogo'){const idx=await index(),q=(args.get('q')??'').trim(),lower=q.toLowerCase(),upper=q.toUpperCase(),page=Math.max(1,Math.min(20000,Number(args.get('pagina'))||1));let hits;
 if(!q)hits=idx.rows.map((_,i)=>i);else{hits=[];for(let i=0;i<idx.rows.length;i++)if(idx.rows[i][0].startsWith(upper))hits.push(i);
 if(!hits.length){const modelHits=new Set();for(const [label,ids] of idx.models)if(label.toLowerCase().includes(lower))for(const id of ids)modelHits.add(id);for(let i=0;i<idx.rows.length;i++){const r=idx.rows[i];if(modelHits.has(i)||(r[1]??'').toLowerCase().includes(lower)||(r[3]??'').toLowerCase().includes(lower)||(r[4]??'').toLowerCase().includes(lower))hits.push(i)}}}
-const m=await manifest();let filas=hits.slice((page-1)*40,page*40).map(i=>{const r=idx.rows[i];const datos={'Código':r[0],'Descripción':r[1],'Marca':r[2],'Modelo':r[3],'Familia':r[4],'SBU':r[5],'Peso (kg)':r[6]};for(const[k,j]of(m.resumen_campos??[]).map((k,j)=>[k,j]))datos[k]=r[j+7]??null;return{codigo:r[0],descripcion:r[1],marca:r[2],modelo:r[3],familia:r[4],sbu:r[5],peso_kg:r[6],datos:enrich(datos)}});
+const m=await manifest();
+let filas=hits.slice((page-1)*40,page*40).map(i=>{
+    const r=idx.rows[i];
+    const datos={'Código':r[0],'Descripción':r[1],'Marca':r[2],'Modelo':r[3],'Familia':r[4],'SBU':r[5],'Peso (kg)':r[6]};
+    for(const [index,field] of (m.resumen_campos??[]).entries()){
+        datos[field]=r[index+7]??null;
+    }
+    enrich(datos);
+    datos.Volumen=positive(datos['Volumen declarado (m³)'])??positive(datos['Volumen calculado (m³)']);
+    return {codigo:r[0],descripcion:r[1],marca:r[2],modelo:r[3],familia:r[4],sbu:r[5],peso_kg:r[6],datos};
+});
 if(args.get('completo')==='1')filas=await Promise.all(filas.map(async row=>({...row,datos:(await getPart(row.codigo)).datos})));
 return{pagina:page,mas:hits.length>page*40,filas}}
 
