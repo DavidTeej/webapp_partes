@@ -3,8 +3,10 @@ from pathlib import Path
 import argparse
 from collections import defaultdict, deque
 import json
+import re
 import sqlite3
 import threading
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -92,6 +94,110 @@ def chain(con, code):
             'top_declarados':sorted({e['cadena_top'] for e in edges.values() if e['cadena_top']}),
             'relaciones':sorted(edges.values(),key=lambda e:(e['nueva'] not in destinations,e['antigua'],e['modelo'],e['pcil']))}
 
+def normalized_search(value):
+    text = str(value).strip().lower() if value is not None else ''
+    if text.isascii():
+        return text
+    decomposed = unicodedata.normalize('NFD', text)
+    return ''.join(char for char in decomposed if not unicodedata.category(char).startswith('M'))
+
+
+def catalog_page(con, compact, catalog_total, arg):
+    def int_arg(name, default):
+        raw = arg(name, str(default)).strip()
+        if not re.fullmatch(r'[+-]?[0-9]+', raw):
+            return default
+        try:
+            return int(raw)
+        except ValueError:
+            return default
+
+    def search_arg(name):
+        return arg(name).strip()[:128].strip()
+
+    def where_clause(predicates):
+        return ' WHERE ' + ' AND '.join(predicates) if predicates else ''
+
+    def prefix_args(value):
+        prefix = value.upper()
+        return [prefix, prefix + chr(0x10ffff)]
+
+    requested_size = arg('por_pagina').strip()
+    size = int(requested_size) if requested_size in ('20', '40', '100') else 40
+    term = search_arg('q')
+    prefix_condition = 'p.codigo >= ? AND p.codigo < ?'
+    if compact:
+        source = """SELECT codigo, descripcion, ancho_m, largo_m, alto_m, peso_kg,
+                           marca, modelo, familia, subfamilia, sbu,
+                           json_extract(datos_json, '$."Modelos asociados"') AS modelos,
+                           json_extract(datos_json, '$."Categoría"') AS categoria
+                    FROM partes"""
+    else:
+        source = """SELECT p.codigo, p.descripcion, p.ancho_m, p.largo_m, p.alto_m, p.peso_kg,
+                           p.modelos,
+                           json_extract(a.datos_json, '$.Marca') AS marca,
+                           json_extract(a.datos_json, '$.Modelo') AS modelo,
+                           json_extract(a.datos_json, '$.Familia') AS familia,
+                           json_extract(a.datos_json, '$.Subfamilia') AS subfamilia,
+                           json_extract(a.datos_json, '$.SBU') AS sbu,
+                           json_extract(a.datos_json, '$."Categoría"') AS categoria
+                    FROM partes p LEFT JOIN atributos_catalogo a ON a.codigo = p.codigo"""
+    cte = f'WITH fichas AS ({source}) '
+    predicates, params = [], []
+    code = search_arg('codigo')
+    if code:
+        predicates.append(prefix_condition)
+        params.extend(prefix_args(code))
+    con.create_function('normalizar', 1, normalized_search, deterministic=True)
+    for field in ('descripcion', 'modelo', 'familia', 'subfamilia', 'categoria'):
+        value = normalized_search(search_arg(field))
+        if value:
+            predicates.append(f'instr(normalizar(p.{field}), ?) > 0')
+            params.append(value)
+    sbu = normalized_search(search_arg('sbu'))
+    if sbu:
+        predicates.append('normalizar(p.sbu) = ?')
+        params.append(sbu)
+
+    count_prefix = None
+    if term:
+        # Preservar la prioridad de códigos dentro de los filtros activos.
+        prefix_predicates = predicates + [prefix_condition]
+        prefix_params = params + prefix_args(term)
+        count_sql = cte + 'SELECT COUNT(*) FROM fichas p' + where_clause(prefix_predicates)
+        count_prefix = con.execute(count_sql, prefix_params).fetchone()[0]
+        if count_prefix:
+            predicates, params = prefix_predicates, prefix_params
+        else:
+            value = normalized_search(term)
+            if value:
+                fields = ('descripcion', 'modelo', 'familia', 'modelos', 'subfamilia', 'categoria')
+                predicates.append('(' + ' OR '.join(f'instr(normalizar(p.{field}), ?) > 0' for field in fields) + ')')
+                params.extend([value] * len(fields))
+
+    where = where_clause(predicates)
+    if count_prefix:
+        matched = count_prefix
+    elif predicates:
+        matched = con.execute(cte + 'SELECT COUNT(*) FROM fichas p' + where, params).fetchone()[0]
+    else:
+        matched = catalog_total
+    pages = (matched + size - 1) // size
+    page = max(1, min(int_arg('pagina', 1), pages))
+    rows = []
+    if matched:
+        sql = cte + 'SELECT p.* FROM fichas p' + where + ' ORDER BY p.codigo LIMIT ? OFFSET ?'
+        rows = con.execute(sql, [*params, size, (page - 1) * size]).fetchall()
+    return {
+        'total': matched,
+        'paginas': pages,
+        'por_pagina': size,
+        'pagina': page,
+        'mas': page < pages,
+        'filas': [{**dict(row), 'datos': part(con, row['codigo'])['datos']} for row in rows],
+    }
+
+
 def launch(database=None, port=8765):
     if database is None:
         candidates=list((ROOT.parent/'unificado').glob('*/partes.sqlite'))+list((ROOT.parent/'actualizaciones'/'preparadas').glob('*/catalogo.sqlite'))
@@ -128,25 +234,8 @@ def launch(database=None, port=8765):
                         result=part(con,code) if url.path=='/api/parte' else chain(con,code)
                         self.send_json(result or {'encontrado':False,'codigo':code});return
                     if url.path=='/api/catalogo':
-                        term=arg('q')[:128].strip(); page=max(1,min(int(arg('pagina','1')),20000)); size=40
-                        pattern='%'+term.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
-                        if compact:
-                            source="SELECT codigo,descripcion,ancho_m,largo_m,alto_m,peso_kg,marca,modelo,familia,sbu,json_extract(datos_json,'$.\"Modelos asociados\"') modelos FROM partes"
-                        else:
-                            source="SELECT p.codigo,p.descripcion,p.ancho_m,p.largo_m,p.alto_m,p.peso_kg,p.modelos,json_extract(a.datos_json,'$.Marca') marca,json_extract(a.datos_json,'$.Modelo') modelo,json_extract(a.datos_json,'$.Familia') familia,json_extract(a.datos_json,'$.SBU') sbu FROM partes p LEFT JOIN atributos_catalogo a ON a.codigo=p.codigo"
-                        where='';params=[]
-                        if term:
-                            # Intentar primero la búsqueda rápida por comienzo del código.
-                            prefix=term.upper()
-                            hit=con.execute('SELECT 1 FROM partes WHERE codigo>=? AND codigo<? LIMIT 1',(prefix,prefix+'\uffff')).fetchone()
-                            if hit:
-                                where=' WHERE p.codigo>=? AND p.codigo<?';params=[prefix,prefix+'\uffff']
-                            else:
-                                where=" WHERE p.descripcion LIKE ? ESCAPE '\\' OR p.modelos LIKE ? ESCAPE '\\' OR p.familia LIKE ? ESCAPE '\\'"
-                                params=[pattern]*3
-                        sql='WITH fichas AS ('+source+') SELECT p.* FROM fichas p'+where+' ORDER BY p.codigo LIMIT ? OFFSET ?'
-                        rows=con.execute(sql,params+[size+1,(page-1)*size]).fetchall()
-                        self.send_json({'filas':[{**dict(r),'datos':part(con,r['codigo'])['datos']} for r in rows[:size]],'mas':len(rows)>size,'pagina':page});return
+                        self.send_json(catalog_page(con, compact, total, arg))
+                        return
                 self.send_json({'error':'No se encontró esa página.'},404)
             except ValueError:self.send_json({'error':'Revisá los datos de búsqueda.'},400)
             except (sqlite3.Error,OSError):self.send_json({'error':'No se pudo leer el catálogo. Revisá que la base de esta ejecución esté disponible.'},500)

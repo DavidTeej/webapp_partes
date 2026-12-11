@@ -21,26 +21,116 @@ function walk(n,path){if(paths.length>=30||path.length>80){partial=true;return}i
 const desc=n=>idx.rows[idx.byCode.get(n)]?.[1]??'';
 const relations=[...edges.values()].map(e=>({antigua:e[0],nueva:e[1],modelo:e[2],codigo_modelo:e[3],tipo:e[4],cantidad_antigua:e[5],cantidad_nueva:e[6],pcil:e[7],cadena_top:e[8],descripcion_antigua:desc(e[0]),descripcion_nueva:desc(e[1])}));relations.sort((a,b)=>Number(!destinations.has(a.nueva))-Number(!destinations.has(b.nueva))||a.antigua.localeCompare(b.antigua));
 return{encontrado:true,codigo:code,descripcion:desc(code),destinos:[...destinations].sort(),estado:cycle||partial||destinations.size>1?'revisar':forward.has(code)?'destino_documentado':'sin_cambio_posterior',ciclo:cycle,parcial:partial,hay_cambios:relations.some(e=>e.antigua!==e.nueva),caminos:paths,top_declarados:[...new Set(relations.map(e=>e.cadena_top).filter(Boolean))].sort(),relaciones:relations}}
+
+const summaryFields=['Código','Descripción','Marca','Modelo','Familia','SBU','Peso (kg)'];
+const tableFilters=[
+    ['codigo','Código','prefix'],
+    ['descripcion','Descripción','contains'],
+    ['modelo','Modelo','contains'],
+    ['familia','Familia','contains'],
+    ['subfamilia','Subfamilia','contains'],
+    ['categoria','Categoría','contains'],
+    ['sbu','SBU','exact'],
+];
+const textSearchFields=['Descripción','Modelo','Familia','Subfamilia','Categoría'];
+const pageSizes=['20','40','100'];
+let lastCatalogMatches;
+
+function normalized(value){
+    return String(value??'').trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+}
+
+function searchParam(args,key){
+    return (args.get(key)??'').trim().slice(0,128).trim();
+}
+
+function matchesFilter(value,filter){
+    if(filter.type==='prefix')return String(value??'').startsWith(filter.term);
+    const candidate=normalized(value);
+    if(filter.type==='exact')return candidate===filter.term;
+    return candidate.includes(filter.term);
+}
+
+function matchingRows(index,positions,args){
+    const rawQuery=searchParam(args,'q');
+    const queryPrefix=rawQuery.toUpperCase();
+    const query=normalized(rawQuery);
+    const filters=tableFilters.map(([param,field,type])=>({
+        column:positions.get(field),type,
+        term:type==='prefix'?searchParam(args,param).toUpperCase():normalized(searchParam(args,param))
+    })).filter(filter=>filter.term);
+    if(!query&&!filters.length)return null;
+
+    // Paging through the same search should reuse its matches.
+    const key=JSON.stringify([queryPrefix,query,filters]);
+    if(lastCatalogMatches?.key===key)return lastCatalogMatches.hits;
+
+    const preferred=[];
+    const remaining=[];
+    for(let i=0;i<index.rows.length;i++){
+        const row=index.rows[i];
+        if(!filters.every(filter=>matchesFilter(row[filter.column],filter)))continue;
+        if(!query||row[0].startsWith(queryPrefix))preferred.push(i);
+        else remaining.push(i);
+    }
+
+    // As in the original search, matching code prefixes take priority.
+    // Evaluate that priority only among rows that satisfy the column filters.
+    let hits=preferred;
+    if(query&&!preferred.length&&remaining.length){
+        const modelHits=new Set();
+        for(const [label,ids] of index.models){
+            if(normalized(label).includes(query))for(const id of ids)modelHits.add(id);
+        }
+        const textColumns=textSearchFields.map(field=>positions.get(field));
+        hits=remaining.filter(i=>modelHits.has(i)||
+            textColumns.some(column=>normalized(index.rows[i][column]).includes(query)));
+    }
+    lastCatalogMatches={key,hits};
+    return hits;
+}
+
+function summaryRow(row,fields){
+    const datos=Object.fromEntries(fields.map((field,i)=>[field,row[i]??null]));
+    enrich(datos);
+    datos.Volumen=positive(datos['Volumen declarado (m³)'])??positive(datos['Volumen calculado (m³)']);
+    return {
+        codigo:row[0],descripcion:row[1],marca:row[2],modelo:row[3],familia:row[4],
+        sbu:row[5],peso_kg:row[6],datos
+    };
+}
+
+async function getCatalog(args){
+    const indexData=await index();
+    const manifestData=await manifest();
+    const fields=summaryFields.concat(manifestData.resumen_campos??[]);
+    const positions=new Map(fields.map((field,position)=>[field,position]));
+    const hits=matchingRows(indexData,positions,args);
+
+    const requestedSize=(args.get('por_pagina')??'').trim();
+    const pageSize=pageSizes.includes(requestedSize)?Number(requestedSize):40;
+    const total=hits?.length??indexData.rows.length;
+    const pages=Math.ceil(total/pageSize);
+    const requestedPage=(args.get('pagina')??'').trim();
+    const pageNumber=/^[+-]?[0-9]+$/.test(requestedPage)?Number(requestedPage):1;
+    const page=Math.max(1,Math.min(Math.max(1,pages),pageNumber));
+    const offset=(page-1)*pageSize;
+    const pageRows=hits===null
+        ?indexData.rows.slice(offset,offset+pageSize)
+        :hits.slice(offset,offset+pageSize).map(i=>indexData.rows[i]);
+
+    let rows=pageRows.map(row=>summaryRow(row,fields));
+    if(args.get('completo')==='1'){
+        rows=await Promise.all(rows.map(async row=>({...row,datos:(await getPart(row.codigo)).datos})));
+    }
+    return {total,paginas:pages,por_pagina:pageSize,pagina:page,mas:page<pages,filas:rows};
+}
+
 export async function handle(path){const url=new URL(path,'https://catalog.invalid'),args=url.searchParams;
 if(url.pathname==='/api/meta'){const m=await manifest();return{total:m.total,version:m.version,campos:[...new Set([...m.campos,'Volumen calculado (m³)'])],campos_productos:(await schema()).columnas}}
 if(url.pathname==='/api/parte')return getPart((args.get('codigo')??'').trim().toUpperCase());
 if(url.pathname==='/api/cadena')return getChain((args.get('codigo')??'').trim().toUpperCase());
-if(url.pathname==='/api/catalogo'){const idx=await index(),q=(args.get('q')??'').trim(),lower=q.toLowerCase(),upper=q.toUpperCase(),page=Math.max(1,Math.min(20000,Number(args.get('pagina'))||1));let hits;
-if(!q)hits=idx.rows.map((_,i)=>i);else{hits=[];for(let i=0;i<idx.rows.length;i++)if(idx.rows[i][0].startsWith(upper))hits.push(i);
-if(!hits.length){const modelHits=new Set();for(const [label,ids] of idx.models)if(label.toLowerCase().includes(lower))for(const id of ids)modelHits.add(id);for(let i=0;i<idx.rows.length;i++){const r=idx.rows[i];if(modelHits.has(i)||(r[1]??'').toLowerCase().includes(lower)||(r[3]??'').toLowerCase().includes(lower)||(r[4]??'').toLowerCase().includes(lower))hits.push(i)}}}
-const m=await manifest();
-let filas=hits.slice((page-1)*40,page*40).map(i=>{
-    const r=idx.rows[i];
-    const datos={'Código':r[0],'Descripción':r[1],'Marca':r[2],'Modelo':r[3],'Familia':r[4],'SBU':r[5],'Peso (kg)':r[6]};
-    for(const [index,field] of (m.resumen_campos??[]).entries()){
-        datos[field]=r[index+7]??null;
-    }
-    enrich(datos);
-    datos.Volumen=positive(datos['Volumen declarado (m³)'])??positive(datos['Volumen calculado (m³)']);
-    return {codigo:r[0],descripcion:r[1],marca:r[2],modelo:r[3],familia:r[4],sbu:r[5],peso_kg:r[6],datos};
-});
-if(args.get('completo')==='1')filas=await Promise.all(filas.map(async row=>({...row,datos:(await getPart(row.codigo)).datos})));
-return{pagina:page,mas:hits.length>page*40,filas}}
+if(url.pathname==='/api/catalogo')return getCatalog(args);
 
 throw Error('No se encontró esa consulta.')}
 if(typeof self!=='undefined')self.onmessage=async({data})=>{try{self.postMessage({id:data.id,result:await handle(data.path)})}catch(e){self.postMessage({id:data.id,error:e.message})}};

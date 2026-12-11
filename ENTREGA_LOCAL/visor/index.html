@@ -4,7 +4,6 @@
 :root{font-family:Segoe UI,system-ui,sans-serif;color:#182838;background:#f3f6fa;font-size:16px}*{box-sizing:border-box}body{margin:0}header{background:#102d46;color:white;padding:26px 24px}header p{color:#c3d2df;margin:6px 0 0}h1{font-size:1.65rem;margin:0}main{padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px}.badge{border:1px solid #597086;border-radius:30px;padding:8px 14px;white-space:nowrap}nav{display:flex;gap:6px;margin-bottom:24px;border-bottom:1px solid #d2dce5}button{cursor:pointer;font:inherit}nav button{background:none;border:0;padding:14px 20px;color:#526578;border-bottom:3px solid transparent}nav button[aria-selected=true]{color:#006c78;border-color:#007b88;font-weight:650}h2{font-size:1.35rem;margin:0 0 8px}p{line-height:1.6}.muted{color:#5b6e7f}.panel{background:white;border:1px solid #dce4ec;border-radius:12px;padding:24px;margin-bottom:20px}.search{display:flex;gap:12px;align-items:end;margin:22px 0 14px}label{display:block;font-weight:600;margin-bottom:8px}input{width:100%;padding:12px;border:1px solid #9cabb8;border-radius:7px;font:inherit}input:focus,button:focus-visible{outline:3px solid #91d3dc;outline-offset:2px}.grow{flex:1}.primary{background:#007985;color:white;border:0;border-radius:7px;padding:13px 24px;font-weight:600}.secondary{background:#eef4f7;border:1px solid #c3d1dc;border-radius:7px;padding:10px 16px;color:#183b55}.link{background:none;border:0;color:#006b83;text-decoration:underline;font-weight:600;padding:0;text-align:left;white-space:pre-wrap}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.9rem}th{background:#edf3f7;color:#354e64;text-align:left;white-space:nowrap;padding:13px 12px;font-size:.87rem}td{padding:13px 12px;border-bottom:1px solid #e1e8ee;vertical-align:top}tbody tr:hover{background:#f3fafb}td.desc{min-width:240px;max-width:400px}td.code{white-space:pre-wrap;min-width:105px;font-weight:600}footer,.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}.pager button:disabled{opacity:.45;cursor:default}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}.field{background:#f5f8fa;border-radius:6px;padding:12px;overflow-wrap:anywhere}.field span{display:block;color:#5a6d80;font-size:.85rem;margin-bottom:6px}.field strong{font-weight:500;white-space:pre-wrap;font-size:.95rem}.notice{border-left:4px solid #c28515;background:#fff7e7;color:#704909;padding:14px 18px;margin:16px 0;border-radius:4px}.success{border-color:#078074;background:#edf9f6;color:#12594f}.route{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid #e4ebef}.node{padding:9px 12px;border:1px solid #c6d3df;background:#f5f8fa;border-radius:6px;font-weight:600;white-space:pre-wrap}.node.current{border-color:#007985;background:#e6f5f6}.node.end{border-color:#3b8971;background:#e9f7ef;color:#225c43}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e7f0f6;font-size:.85rem}.error{color:#a21d35;background:#fff0f2;padding:16px;border-radius:8px}.busy{color:#006c78;padding:16px}dialog{max-width:1100px;width:92%;max-height:90vh;border:0;border-radius:12px;padding:28px;box-shadow:0 15px 80px #0005}dialog::backdrop{background:#102d4677}dialog .top{margin-bottom:18px}.close{border:0;background:#edf3f7;border-radius:5px;padding:8px 14px}small{font-size:.86rem}[hidden]{display:none!important}@media(max-width:650px){header{padding:22px}.top{align-items:start;flex-direction:column}.search{flex-wrap:wrap}.search .grow{flex-basis:100%}main{padding:14px}.panel{padding:18px}nav button{padding:13px}.badge{font-size:.85rem}}
 
 .catalog-panel{padding-inline:16px}
-#catalogStatus{margin-bottom:12px}
 #catalogTable{width:100%;min-width:1200px;table-layout:fixed}
 #catalogTable :is(th,td){padding:10px 8px;min-width:0;max-width:none;overflow-wrap:anywhere}
 #catalogTable th{white-space:normal}
@@ -27,21 +26,59 @@
 .scroll{max-height:68vh}
 thead th{position:sticky;top:0;z-index:2}
 dialog h3{margin:28px 0 12px;font-size:1.08rem}
+
+.catalog-filters{margin:12px 0 16px}
+.catalog-filters summary{cursor:pointer;color:#006b83;font-weight:650;width:fit-content;padding:6px 0}
+.filter-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px;margin:10px 0}
+.filter-fields input{padding:8px 10px}
+.filter-submit{margin:2px 0 6px}
+.catalog-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.catalog-toolbar #catalogStatus{margin:0}
+.catalog-toolbar .pager,.page-jump,.page-size{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0}
+.catalog-toolbar label{margin:0;font-size:.9rem}
+.page-size select,.page-jump input{font:inherit;padding:7px 8px;border:1px solid #9cabb8;border-radius:6px;background:white;color:inherit}
+.page-jump input{width:5.3rem}
+.catalog-toolbar button{padding:7px 10px}
+#pageLabel{white-space:nowrap;font-size:.9rem}
 </style></head><body>
 <header><div class="top"><div><h1>Catálogo de partes</h1><p>Información completa y consulta de reemplazos</p></div><span class="badge" id="count">Cargando catálogo…</span></div></header>
 <main><nav aria-label="Secciones"><button id="tabCatalog" aria-selected="true">Visor de partes</button><button id="tabChain" aria-selected="false">Consultar cadena</button></nav>
-<section id="catalog"><div class="panel"><h2>Encontrá una parte</h2><p class="muted">Buscá por código, descripción, modelo o familia. Abrí una ficha para ver todos sus datos.</p>
-<form class="search" id="catalogForm"><div class="grow"><label for="catalogInput">¿Qué parte buscás?</label><input id="catalogInput" placeholder="Ej.: D2055611, MP C6000 o VENUS" maxlength="128"></div><button class="primary">Buscar</button><button class="secondary" type="button" id="clear">Ver todas</button></form>
+<section id="catalog"><div class="panel"><h2>Encontrá una parte</h2><p class="muted">Buscá por código, descripción, modelo o familia. Podés combinar la búsqueda con los filtros.</p>
+<form id="catalogForm">
+<div class="search"><div class="grow"><label for="catalogInput">¿Qué parte buscás?</label><input id="catalogInput" name="q" placeholder="Ej.: D2055611, MP C6000 o VENUS" maxlength="128"></div><button class="primary">Buscar</button><button class="secondary" type="button" id="clear">Limpiar búsqueda y filtros</button></div>
+<details class="catalog-filters">
+<summary id="filterSummary">Filtros</summary>
+<div class="filter-fields">
+<div><label for="filterCode">Código</label><input id="filterCode" name="codigo" maxlength="128" placeholder="Comienza con…"></div>
+<div><label for="filterDescription">Descripción</label><input id="filterDescription" name="descripcion" maxlength="128"></div>
+<div><label for="filterModel">Modelo</label><input id="filterModel" name="modelo" maxlength="128"></div>
+<div><label for="filterFamily">Familia</label><input id="filterFamily" name="familia" maxlength="128"></div>
+<div><label for="filterSubfamily">Subfamilia</label><input id="filterSubfamily" name="subfamilia" maxlength="128"></div>
+<div><label for="filterSBU">SBU</label><input id="filterSBU" name="sbu" maxlength="128" placeholder="Ej.: 213"></div>
+<div><label for="filterCategory">Categoría</label><input id="filterCategory" name="categoria" maxlength="128"></div>
+</div>
+<button class="secondary filter-submit">Aplicar filtros</button>
+</details>
+</form>
 <small class="muted">Los campos sin información quedan en blanco. Los códigos incompletos de datos también se conservan.</small></div>
-<div class="panel catalog-panel"><div id="catalogStatus" role="status" aria-live="polite"></div><div class="scroll"><table id="catalogTable"><thead><tr id="catalogHeaders"></tr></thead><tbody id="catalogRows"></tbody></table></div>
-<div class="pager"><span id="pageLabel"></span><div><button class="secondary" id="prev">Anterior</button> <button class="secondary" id="next">Siguiente</button></div></div></div></section>
+<div class="panel catalog-panel"><div class="catalog-toolbar">
+<div id="catalogStatus" role="status" aria-live="polite"></div>
+<div class="page-size"><label for="pageSize">Partes por página</label><select id="pageSize"><option value="20">20</option><option value="40" selected>40</option><option value="100">100</option></select></div>
+<div class="pager" role="group" aria-label="Paginación del catálogo">
+<button class="secondary" id="prev" type="button" disabled>Anterior</button>
+<form class="page-jump" id="pageForm"><label for="pageInput">Página</label><input id="pageInput" type="number" min="1" inputmode="numeric" value="1" aria-describedby="pageLabel" required disabled><span id="pageLabel"></span><button class="secondary" id="pageGo" disabled>Ir</button></form>
+<button class="secondary" id="next" type="button" disabled>Siguiente</button>
+</div>
+</div>
+<div class="scroll" id="catalogScroll"><table id="catalogTable"><thead><tr id="catalogHeaders"></tr></thead><tbody id="catalogRows"></tbody></table></div>
+</div></section>
 <section id="chain" hidden><div class="panel"><h2>Consultá la cadena de una parte</h2><p class="muted">Ingresá un código antiguo o nuevo. Verás cómo se relaciona con sus antecedentes y los reemplazos documentados.</p>
 <form id="chainForm" class="search"><div class="grow"><label for="chainInput">Número de parte</label><input id="chainInput" value="D2055611" placeholder="Ingresá el código completo" maxlength="512" required></div><button class="primary">Consultar cadena</button></form>
 <small class="muted">Ejemplo disponible: D2055611. Podés ingresar cualquier código del catálogo.</small></div><div id="chainResult" aria-live="polite"></div></section>
 <footer class="muted"><small id="version"></small><small>Consulta web compartida · Solo lectura</small></footer></main>
 <dialog id="detail"><div class="top"><h2 id="detailTitle">Ficha de parte</h2><button class="close" id="closeDetail">Cerrar</button></div><div id="detailBody"></div></dialog>
 <script>
-const $=id=>document.getElementById(id);let page=1,term='',latestSearch=0,latestChain=0,latestDetail=0;
+const $=id=>document.getElementById(id);let page=1,pageCount=0,catalogQuery=new URLSearchParams(),latestSearch=0,latestChain=0,latestDetail=0;
 const mainFields=["Código", "Descripción", "Modelo", "Familia", "Subfamilia", "SBU", "Peso (kg)", "Largo (m)", "Alto (m)", "Ancho (m)", "Volumen", "Categoría"];
 function label(field,productFields=[]){
     const config=productFields.find(entry=>entry.nombre===field);
@@ -59,13 +96,65 @@ async function api(path){const r=await fetch(path);const d=await r.json();if(!r.
 function showError(target,e){target.replaceChildren(el('p',e.message,'error'))}
 function tab(name){$('catalog').hidden=name!=='catalog';$('chain').hidden=name!=='chain';$('tabCatalog').setAttribute('aria-selected',name==='catalog');$('tabChain').setAttribute('aria-selected',name==='chain')}
 function openChain(code){tab('chain');$('chainInput').value=code;loadChain(code)}
+const localeInteger=new Intl.NumberFormat('es-UY');
+
+function applySearch(){
+    catalogQuery=new URLSearchParams();
+    for(const [field,value] of new FormData($('catalogForm'))){
+        const text=value.trim();
+        if(text)catalogQuery.set(field,text);
+    }
+    const activeFilters=[...catalogQuery.keys()].filter(field=>field!=='q').length;
+    $('filterSummary').textContent=activeFilters?'Filtros ('+activeFilters+')':'Filtros';
+    page=1;
+    loadCatalog();
+}
+
+function jumpToPage(requested){
+    if(!pageCount)return;
+    const nextPage=Math.min(pageCount,Math.max(1,requested));
+    $('pageInput').value=nextPage;
+    if(nextPage===page)return;
+    page=nextPage;
+    loadCatalog();
+}
+
+function renderPagination(result){
+    page=result.pagina;
+    pageCount=result.paginas;
+    $('prev').disabled=page<=1;
+    $('next').disabled=page>=pageCount;
+    $('pageInput').disabled=pageCount<=1;
+    $('pageGo').disabled=pageCount<=1;
+    $('pageInput').value=pageCount?page:'';
+    $('pageLabel').textContent='de '+localeInteger.format(pageCount);
+
+    if(!result.total){
+        $('catalogStatus').textContent='No se encontraron partes con esta búsqueda y filtros.';
+        return;
+    }
+    if(result.total===1){
+        $('catalogStatus').textContent='1 parte encontrada.';
+        return;
+    }
+    const first=(page-1)*result.por_pagina+1;
+    const last=first+result.filas.length-1;
+    $('catalogStatus').textContent='Mostrando '+localeInteger.format(first)+'–'+localeInteger.format(last)+' de '+localeInteger.format(result.total)+' partes.';
+}
+
 async function loadCatalog(){
     const req=++latestSearch;
     $('catalogStatus').textContent='Buscando partes…';
     $('prev').disabled=true;
     $('next').disabled=true;
+    $('pageInput').disabled=true;
+    $('pageGo').disabled=true;
+    $('catalogScroll').setAttribute('aria-busy','true');
     try{
-        const result=await api('/api/catalogo?q='+encodeURIComponent(term)+'&pagina='+page);
+        const params=new URLSearchParams(catalogQuery);
+        params.set('pagina',page);
+        params.set('por_pagina',$('pageSize').value);
+        const result=await api('/api/catalogo?'+params);
         if(req!==latestSearch)return;
         const headers=mainFields.map(field=>el('th',label(field),field==='Código'?'code':undefined));
         $('catalogHeaders').replaceChildren(...headers,el('th','Acciones'));
@@ -98,16 +187,15 @@ async function loadCatalog(){
         });
         $('catalogRows').replaceChildren(...rows);
 
-        $('catalogStatus').textContent=rows.length
-            ? rows.length===1?'1 parte en esta página.':rows.length+' partes en esta página.'
-            : 'No se encontraron partes. Probá otro código o una palabra más corta.';
-        $('pageLabel').textContent='Página '+page;
-        $('prev').disabled=page===1;
-        $('next').disabled=!result.mas;
+        $('catalogScroll').scrollTop=0;
+        renderPagination(result);
     }catch(error){
         if(req===latestSearch)showError($('catalogStatus'),error);
+    }finally{
+        if(req===latestSearch)$('catalogScroll').removeAttribute('aria-busy');
     }
 }
+
 async function detail(code){const req=++latestDetail;$('detailTitle').textContent=code;$('detailBody').replaceChildren(el('p','Cargando ficha…','busy'));if(!$('detail').open)$('detail').showModal();
 try{const d=await api('/api/parte?codigo='+encodeURIComponent(code));if(req!==latestDetail)return;if(d.encontrado===false){$('detailBody').textContent='No se encontró este código.';return}const body=$('detailBody');body.replaceChildren(el('p',d.descripcion,'muted'));body.append(button('Consultar su cadena',()=>{$('detail').close();openChain(code)},'primary'));
 const meta=await metaPromise;if(req!==latestDetail)return;const productFields=meta.campos_productos??[];
@@ -128,7 +216,13 @@ for(const path of d.caminos){const route=el('div',undefined,'route');path.codigo
 if(d.relaciones.length){const panel=el('div',undefined,'panel');panel.append(el('h2','Detalle de los cambios'),el('p','La lectura es código antiguo → código nuevo.','muted'));const scroll=el('div',undefined,'scroll');const table=el('table');const head=el('thead'),hr=el('tr');['Top informado','Código nuevo','Descripción nueva','Código antiguo','Descripción antigua','Tipo'].forEach(h=>hr.append(el('th',h)));head.append(hr);table.append(head);const tbody=el('tbody');
 for(const r of d.relaciones){const tr=el('tr');for(const k of ['cadena_top','nueva','descripcion_nueva','antigua','descripcion_antigua','tipo']){const td=el('td',undefined,k.includes('descripcion')?'desc':'');if(['cadena_top','nueva','antigua'].includes(k)&&r[k])td.append(button(r[k],()=>openChain(r[k])));else td.textContent=txt(r[k]);tr.append(td)}tbody.append(tr)}table.append(tbody);scroll.append(table);panel.append(scroll,el('p','Forward: cambio hacia el código nuevo. Mutual: relación informada como mutua.','muted'));host.append(panel)}
 }catch(e){if(req===latestChain)showError(host,e)}}
-$('catalogForm').onsubmit=e=>{e.preventDefault();page=1;term=$('catalogInput').value;loadCatalog()};$('clear').onclick=()=>{$('catalogInput').value='';term='';page=1;loadCatalog()};$('prev').onclick=()=>{if(page>1){page--;loadCatalog()}};$('next').onclick=()=>{page++;loadCatalog()};$('chainForm').onsubmit=e=>{e.preventDefault();loadChain()};$('tabCatalog').onclick=()=>tab('catalog');$('tabChain').onclick=()=>{tab('chain');if(!$('chainResult').children.length)loadChain()};$('closeDetail').onclick=()=>$('detail').close();
+$('catalogForm').onsubmit=event=>{event.preventDefault();applySearch()};
+$('clear').onclick=()=>{$('catalogForm').reset();applySearch()};
+$('pageSize').onchange=()=>{page=1;loadCatalog()};
+$('prev').onclick=()=>jumpToPage(page-1);
+$('next').onclick=()=>jumpToPage(page+1);
+$('pageForm').onsubmit=event=>{event.preventDefault();jumpToPage($('pageInput').valueAsNumber)};
+$('chainForm').onsubmit=e=>{e.preventDefault();loadChain()};$('tabCatalog').onclick=()=>tab('catalog');$('tabChain').onclick=()=>{tab('chain');if(!$('chainResult').children.length)loadChain()};$('closeDetail').onclick=()=>$('detail').close();
 metaPromise.then(d=>{$('count').textContent=d.total.toLocaleString('es-UY')+' códigos';$('version').textContent='Versión de datos: '+d.version}).catch(e=>{$('count').textContent='Catálogo no disponible';showError($('catalogStatus'),e)});loadCatalog();
 const initialCode=new URLSearchParams(location.search).get('cadena');if(initialCode)openChain(initialCode);
 </script></body></html>
