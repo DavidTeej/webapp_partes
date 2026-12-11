@@ -1,7 +1,7 @@
 const dataURL=new URL('./datos/',import.meta.url);let manifestPromise,indexPromise;
 const chunks=new Map();let schemaPromise;
-function schema(){return schemaPromise??=asset("estructura_productos.json")}
-async function raw(name){const r=await fetch(new URL(name,dataURL),{cache:name==='manifest.json'?'no-store':'default'});if(!r.ok)throw Error('No se pudo cargar una parte del catálogo. Intentá de nuevo.');return r.json()}
+function schema(){return schemaPromise??=raw("estructura_productos.json")}
+async function raw(name){const r=await fetch(new URL(name,dataURL),{cache:['manifest.json','estructura_productos.json'].includes(name)?'no-store':'default'});if(!r.ok)throw Error('No se pudo cargar una parte del catálogo. Intentá de nuevo.');return r.json()}
 function manifest(){return manifestPromise??=raw('manifest.json')}
 async function asset(name){const m=await manifest();return raw(name+'?v='+m.build)}
 function bucket(code){let h=2166136261;for(const b of new TextEncoder().encode(code)){h=Math.imul(h^b,16777619)>>>0}return(h%256).toString(16).padStart(2,'0')}

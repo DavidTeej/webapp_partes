@@ -2,14 +2,6 @@
   "version": 1,
   "columnas": [
     {
-      "nombre": "Estado",
-      "unidad": null,
-      "fuentes": [
-        "Estado Producto"
-      ],
-      "grupo": "Identificación y clasificación"
-    },
-    {
       "nombre": "Código",
       "unidad": null,
       "fuentes": [],
@@ -24,34 +16,13 @@
       "grupo": "Identificación y clasificación"
     },
     {
-      "nombre": "Tipo",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
       "nombre": "Nombre Búsqueda",
       "unidad": null,
       "fuentes": [],
       "grupo": "Identificación y clasificación"
     },
     {
-      "nombre": "Origen Parte",
-      "unidad": null,
-      "fuentes": [
-        "País de origen",
-        "Origen"
-      ],
-      "grupo": "Identificación y clasificación"
-    },
-    {
       "nombre": "Fábrica",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Clasificación",
       "unidad": null,
       "fuentes": [],
       "grupo": "Identificación y clasificación"
@@ -110,54 +81,6 @@
       "grupo": "Identificación y clasificación"
     },
     {
-      "nombre": "RSS Producto",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Nombre Categoría",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Color",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Paper Size",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Starter Toner",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Voltaje",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Target yield",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Código Equivalente RAC",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
       "nombre": "Código Kishu",
       "unidad": null,
       "fuentes": [
@@ -166,25 +89,7 @@
       "grupo": "Identificación y clasificación"
     },
     {
-      "nombre": "Tipo Configurado",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Producto Base",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
       "nombre": "Condición Producto",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Producto Nuevo",
       "unidad": null,
       "fuentes": [],
       "grupo": "Características del producto"
@@ -198,34 +103,10 @@
       "grupo": "Características del producto"
     },
     {
-      "nombre": "Clase Producto",
+      "nombre": "Categoría",
       "unidad": null,
       "fuentes": [],
       "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Categoría 365",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Categoría Proyecto",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Marca",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Otra Marca",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
     },
     {
       "nombre": "Familia",
@@ -240,96 +121,14 @@
       "grupo": "Identificación y clasificación"
     },
     {
-      "nombre": "Observaciones",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Gestión y observaciones"
-    },
-    {
       "nombre": "Modelo",
       "unidad": null,
       "fuentes": [],
       "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Otro Modelo",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Tipo Activo",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Color supply",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "HWS",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Características del producto"
-    },
-    {
-      "nombre": "Opco",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Gestión y observaciones"
-    },
-    {
-      "nombre": "Compra a través de Roc",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Gestión y observaciones"
-    },
-    {
-      "nombre": "Usuario",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Gestión y observaciones"
-    },
-    {
-      "nombre": "Prioridad",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Gestión y observaciones"
-    },
-    {
-      "nombre": "Fecha entrada",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Gestión y observaciones"
-    },
-    {
-      "nombre": "Tipo Producto",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Nombre PT",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Identificación y clasificación"
-    },
-    {
-      "nombre": "Fecha procesado",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Gestión y observaciones"
-    },
-    {
-      "nombre": "Motivo Rechazo",
-      "unidad": null,
-      "fuentes": [],
-      "grupo": "Gestión y observaciones"
     }
+
   ],
+
   "criterios": [
     "El orden corresponde a la tabla de productos compartida.",
     "Los campos sin datos se conservan vacíos, sin ceros ni valores supuestos.",

@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse,sqlite3,sys
 ROOT=Path(__file__).resolve().parent
-sys.path.insert(0,str(ROOT/'.deps'))
+sys.path[:0] = [str(ROOT), str(ROOT / '.deps')]
 from visor.productos import exportar_productos
 
 def main():

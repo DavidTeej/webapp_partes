@@ -17,6 +17,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
+      - name: Actualizar estructura de productos
+        run: |
+          python -m json.tool visor/estructura_productos.json > /dev/null
+          cp visor/estructura_productos.json dist/datos/estructura_productos.json
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
