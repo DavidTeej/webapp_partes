@@ -4,6 +4,7 @@
 /*.xls
 /*.xlsm
 /unificado/
+**/productos_completo*.xlsx
 **/actualizaciones/entrada/
 **/actualizaciones/preparadas/
 **/base/

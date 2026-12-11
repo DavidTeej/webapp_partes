@@ -70,6 +70,12 @@ def preparar(base,excel=None,salida=None):
                      'marca':'Marca','modelo':'Modelo','familia':'Familia','subfamilia':'Subfamilia','sub familia':'Subfamilia',
                      'sbu':'SBU','ancho (m)':'Ancho (m)','largo (m)':'Largo (m)','alto (m)':'Alto (m)','peso (kg)':'Peso (kg)',
                      'reemplazado por':'Reemplazado por','reemplaza a':'Reemplaza a'}
+            schema_path=ROOT/'visor/estructura_productos.json'
+            core={'Nombre':'Descripción','Peso Neto':'Peso (kg)','Profundidad':'Largo (m)','Ancho':'Ancho (m)','Alto':'Alto (m)','Volumen':'Volumen declarado (m³)','Código Kishu':'Kishu','Código Sustituto':'Reemplazado por','Estado':'Estado Producto'}
+            if schema_path.exists():
+                for field in json.loads(schema_path.read_text(encoding='utf-8'))['columnas']:
+                    for header in [field['nombre'],field['nombre']+(f" ({field['unidad']})" if field['unidad'] else '')]:
+                        aliases[normal(header)]=core.get(field['nombre'],field['nombre'])
             headers=[aliases.get(normal(h),h) for h in headers]
             if 'Código' not in headers:raise ValueError('Falta una columna llamada Código o PN.')
             if len([h for h in headers if h])!=len(set(h for h in headers if h)):raise ValueError('Hay títulos de columnas repetidos.')

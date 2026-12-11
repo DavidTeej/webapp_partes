@@ -1,0 +1,344 @@
+{
+  "version": 1,
+  "columnas": [
+    {
+      "nombre": "Estado",
+      "unidad": null,
+      "fuentes": [
+        "Estado Producto"
+      ],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Código",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Nombre",
+      "unidad": null,
+      "fuentes": [
+        "Descripción"
+      ],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Tipo",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Nombre Búsqueda",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Origen Parte",
+      "unidad": null,
+      "fuentes": [
+        "País de origen",
+        "Origen"
+      ],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Fábrica",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Clasificación",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Peso Neto",
+      "unidad": "kg",
+      "fuentes": [
+        "Peso (kg)"
+      ],
+      "grupo": "Medidas y volumen"
+    },
+    {
+      "nombre": "Tara",
+      "unidad": "kg",
+      "fuentes": [],
+      "grupo": "Medidas y volumen"
+    },
+    {
+      "nombre": "Profundidad",
+      "unidad": "m",
+      "fuentes": [
+        "Largo (m)"
+      ],
+      "grupo": "Medidas y volumen"
+    },
+    {
+      "nombre": "Ancho",
+      "unidad": "m",
+      "fuentes": [
+        "Ancho (m)"
+      ],
+      "grupo": "Medidas y volumen"
+    },
+    {
+      "nombre": "Alto",
+      "unidad": "m",
+      "fuentes": [
+        "Alto (m)"
+      ],
+      "grupo": "Medidas y volumen"
+    },
+    {
+      "nombre": "Volumen",
+      "unidad": "m³",
+      "fuentes": [
+        "Volumen declarado (m³)",
+        "Volumen calculado (m³)"
+      ],
+      "grupo": "Medidas y volumen"
+    },
+    {
+      "nombre": "SBU",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "RSS Producto",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Nombre Categoría",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Color",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Paper Size",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Starter Toner",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Voltaje",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Target yield",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Código Equivalente RAC",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Código Kishu",
+      "unidad": null,
+      "fuentes": [
+        "Kishu"
+      ],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Tipo Configurado",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Producto Base",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Condición Producto",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Producto Nuevo",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Código Sustituto",
+      "unidad": null,
+      "fuentes": [
+        "Reemplazado por"
+      ],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Clase Producto",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Categoría 365",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Categoría Proyecto",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Marca",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Otra Marca",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Familia",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Subfamilia",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Observaciones",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Gestión y observaciones"
+    },
+    {
+      "nombre": "Modelo",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Otro Modelo",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Tipo Activo",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Color supply",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "HWS",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Características del producto"
+    },
+    {
+      "nombre": "Opco",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Gestión y observaciones"
+    },
+    {
+      "nombre": "Compra a través de Roc",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Gestión y observaciones"
+    },
+    {
+      "nombre": "Usuario",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Gestión y observaciones"
+    },
+    {
+      "nombre": "Prioridad",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Gestión y observaciones"
+    },
+    {
+      "nombre": "Fecha entrada",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Gestión y observaciones"
+    },
+    {
+      "nombre": "Tipo Producto",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Nombre PT",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Identificación y clasificación"
+    },
+    {
+      "nombre": "Fecha procesado",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Gestión y observaciones"
+    },
+    {
+      "nombre": "Motivo Rechazo",
+      "unidad": null,
+      "fuentes": [],
+      "grupo": "Gestión y observaciones"
+    }
+  ],
+  "criterios": [
+    "El orden corresponde a la tabla de productos compartida.",
+    "Los campos sin datos se conservan vacíos, sin ceros ni valores supuestos.",
+    "Por confirmación del usuario, el Peso disponible se usa como Peso Neto en kg.",
+    "Fábrica no se infiere de País de origen ni de Código dirección.",
+    "Nombre Categoría y Clasificación se conservan vacíos si no están expresamente informados; Categoría original sigue disponible como dato adicional.",
+    "Código Sustituto usa solo un reemplazo directo con formato de código, sin elegir destinos de cadenas ambiguas.",
+    "Volumen usa el declarado válido; si falta, se calcula con las tres dimensiones positivas.",
+    "Las filas del HTML se usan como referencia de estructura y no se incorporan al catálogo.",
+    "Estado de aprobación y Tipo del nuevo formato no se infieren de Item Status ni Item Type. Los originales se conservan como Estado del ítem y Tipo de ítem."
+  ]
+}

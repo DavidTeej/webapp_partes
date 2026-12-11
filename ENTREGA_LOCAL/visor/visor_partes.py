@@ -9,6 +9,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 ROOT = Path(__file__).resolve().parent
+import importlib.util
+_product_spec=importlib.util.spec_from_file_location('campos_productos',ROOT/'productos.py')
+_productos=importlib.util.module_from_spec(_product_spec)
+_product_spec.loader.exec_module(_productos)
+
 
 def connect(path):
     con = sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro', uri=True, timeout=10)
@@ -30,7 +35,7 @@ def part(con, code):
                  'Reemplaza a':data.get('Reemplaza a','') if compact else row['reemplaza_a']})
     dims=[data.get(k) for k in ['Ancho (m)','Largo (m)','Alto (m)']]
     if data.get('Volumen calculado (m³)') is None:data['Volumen calculado (m³)']=dims[0]*dims[1]*dims[2] if all(isinstance(v,(int,float)) and v>0 for v in dims) else None
-    return {'codigo':row['codigo'], 'descripcion':row['descripcion'], 'datos':data}
+    return {'codigo':row['codigo'], 'descripcion':row['descripcion'], 'datos':_productos.completar_datos(data)}
 
 def chain(con, code):
     item = part(con, code)
@@ -116,7 +121,7 @@ def launch(database=None, port=8765):
                     self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(b)))
                     self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(b);return
                 with connect(database) as con:
-                    if url.path=='/api/meta':self.send_json({'total':total,'version':database.parent.name,'campos':list(next((part(con,r[0])['datos'].keys() for r in con.execute("SELECT codigo FROM partes ORDER BY codigo LIMIT 1")),[]))});return
+                    if url.path=='/api/meta':self.send_json({'total':total,'version':database.parent.name,'campos':list(next((part(con,r[0])['datos'].keys() for r in con.execute("SELECT codigo FROM partes ORDER BY codigo LIMIT 1")),[])),'campos_productos':_productos.CAMPOS});return
                     if url.path in {'/api/parte','/api/cadena'}:
                         code=arg('codigo').strip().upper()
                         if not code or len(code)>512:self.send_json({'error':'Ingresá un código válido.'},400);return

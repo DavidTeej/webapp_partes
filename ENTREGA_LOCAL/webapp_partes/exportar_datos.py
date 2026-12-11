@@ -70,6 +70,8 @@ for r in db.execute(f'SELECT antigua,nueva,modelo,codigo_modelo,tipo,cantidad_an
     unique.add(values)
     for code in set(values[:2]):edges[bucket(code)][code].append(values)
 for key in [f'{i:02x}' for i in range(256)]:save(f'cadenas/{key}.json',edges.get(key,{}))
+schema_file=next(p for p in [ROOT/'visor/estructura_productos.json',ROOT.parent/'visor/estructura_productos.json'] if p.exists())
+save('estructura_productos.json',json.loads(schema_file.read_text(encoding='utf-8')))
 save('manifest.json',{'total':total,'version':dbfile.parent.name,'build':datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S'),'indices':index_files,'modelos':'modelos.json','campos':list(field_ids),'resumen_campos':grid_fields})
 assert total==db.execute('SELECT COUNT(*) FROM partes').fetchone()[0]
 for path in (OUT/'fichas').glob('*.json'):assert path.stat().st_size<24_000_000
